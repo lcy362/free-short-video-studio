@@ -12,6 +12,7 @@
  *   demo_video_abandon / demo_image_abandon                   —— 页面卸载时仍未出片，解释「有 start 无终态」
  *   demo_image_start / demo_image_success / demo_image_error   —— 图像
  *   api_key_saved    / get_key_click                           —— 转化前置动作
+ *   smartlink_open / smartlink_return / smartlink_exit          —— 广告跳转与访问结局（@app/lib/smartlink.ts，见 docs/adsterra-ads.md §8）
  *
  * 两个口径（都按 surface × tab 分组）：
  * - 任务成功率 = demo_video_success / demo_video_start
@@ -168,7 +169,9 @@ export function trackApiKeyGuideClick(p: { from: 'panel' } = { from: 'panel' }):
 export type RetentionAction =
   | 'bookmark_nudge_shown'
   | 'bookmark_nudge_dismiss'
+  | 'bookmark_nudge_copy'
   | 'library_open'
+  | 'library_reopen'
   | 'library_check_result'
   | 'library_resume'
   | 'library_favorite'

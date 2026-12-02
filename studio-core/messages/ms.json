@@ -107,13 +107,24 @@
       "videoFailed": "Penjanaan video gagal",
       "pollTimeout": "Tinjauan tamat masa",
       "concatFailed": "Cantuman gagal",
-      "network": "Ralat rangkaian, semak sambungan",
+      "network": "Tiada respons yang boleh digunakan. Semak rangkaian, penyekat, atau proksi, kemudian cuba lagi.",
       "invalidApiKey": "API Key tidak sah",
       "rateLimited": "Had API, cuba lagi nanti",
       "aborted": "Dibatalkan",
       "maxConsecutiveFailures": "Terlalu banyak kegagalan berturut-turut",
       "submitFailed": "Penghantaran gagal",
-      "downloadFailed": "Muat turun gagal"
+      "downloadFailed": "Muat turun gagal",
+      "offline": "Pelayar ini sedang luar talian. Sambung lalu cuba lagi.",
+      "unreachable": "Kedua-dua domain API Agnes tidak memulangkan hasil. Mungkin rangkaian, penyekat iklan, proksi, atau API yang buat seketika tidak dapat dihubungi. Tukar rangkaian atau jeda penyekat.",
+      "badResponse": "API menjawab, tetapi isi bukan hasil. Cuba lagi kemudian.",
+      "badRequest": "Perkhidmatan menolak parameter ini. Semak teks, tempoh, nisbah, dan rujukan. Menghantar permintaan yang sama tidak akan berjaya.",
+      "contentBlocked": "Kandungan tidak lulus semakan. Ubah teks atau imej rujukan, kemudian hantar semula.",
+      "payloadTooLarge": "Permintaan terlalu besar. Pendekkan teks atau kurangkan imej rujukan.",
+      "forbidden": "Perkhidmatan menolak akses. Mungkin kebenaran atau rantau. Semak tapak kunci atau tukar model.",
+      "notFound": "Perkhidmatan tidak menemui alamat atau tugasan ini. Semak sama ada model masih ditawarkan.",
+      "serverError": "Perkhidmatan gagal. Bukan parameter dan bukan kunci. Cuba lagi kemudian.",
+      "upstreamError": "Perkhidmatan menolak dan halaman tidak dapat mengelaskannya. Baris seterusnya ialah teks asal.",
+      "noVideoId": "Perkhidmatan tidak memulangkan nombor tugasan. Cuba lagi."
     },
     "taskListTitle": "Senarai Tugas",
     "newProject": "Projek Baharu",
@@ -147,7 +158,7 @@
     "clearLog": "Kosongkan",
     "errorHint_invalidApiKey": "Sila semak API Key anda dan masukkan semula di bahagian atas.",
     "errorHint_rateLimited": "Penghantaran video dihadkan kepada 1 seminit. Sila tunggu dan cuba semula.",
-    "errorHint_network": "Semak sambungan rangkaian anda. Jika ia berterusan, perkhidmatan API mungkin tidak tersedia buat sementara waktu.",
+    "errorHint_network": "Kedua-dua domain API tidak memulangkan hasil yang boleh digunakan. Semak rangkaian, penyekat, atau proksi. Jika hanya tapak ini, tulis kod dalam issue.",
     "errorHint_submitFailed": "Penghantaran gagal kerana had kadar atau turun naik perkhidmatan. Klik \"Cuba Semula Babak Gagal\" untuk cuba semula secara automatik.",
     "errorHint_pollTimeout": "Penjanaan tamat masa (>30 min). Perkhidmatan mungkin sesak; cuba lagi kemudian.",
     "errorHint_maxConsecutiveFailures": "10 kegagalan tinjauan berturut-turut. Semak sambungan anda dan cuba semula.",
@@ -194,7 +205,11 @@
       "bookmarkShortcut": "Pintasan: {key}",
       "bookmarkDismiss": "Faham",
       "bookmarkPromptTitle": "Simpan prompt ini untuk lain kali",
-      "bookmarkPromptBody": "Selepas menyalin, simpan halaman ini supaya prompt boleh digunakan semula terus bila anda kembali."
+      "bookmarkPromptBody": "Selepas menyalin, simpan halaman ini supaya prompt boleh digunakan semula terus bila anda kembali.",
+      "viewResult": "Lihat hasil",
+      "bookmarkCopy": "Salin pautan halaman ini",
+      "bookmarkCopied": "Pautan disalin",
+      "bookmarkCopyHint": "Tampal di bar alamat, kemudian tekan {key} untuk simpan."
     }
   },
   "demo": {
@@ -303,7 +318,7 @@
       "portraitRotationHint": "Isu hulu yang diketahui: klip 9:16 daripada Video 2.5 Flash mungkin dimainkan terputar 90°. Putarkan fail selepas muat turun.",
       "modeKeyframe": "Bingkai pertama/akhir",
       "refImagesHint": "Sehingga {max} imej: watak, gaya dan elemen latar dikekalkan.",
-      "keyframeHint": "Bingkai pertama wajib, bingkai akhir pilihan. Nisbah aspek diabaikan; video keluar segi empat sama.",
+      "keyframeHint": "Bingkai pertama wajib, bingkai akhir pilihan. Output mengikut bingkai pertama, jadi muat naik imej dalam nisbah yang dikehendaki (imej menegak untuk video menegak).",
       "firstFrame": "Bingkai pertama",
       "lastFrame": "Bingkai akhir (pilihan)",
       "keyframeRequired": "Mod bingkai pertama/akhir perlu sekurang-kurangnya bingkai pertama",
@@ -320,7 +335,8 @@
       "fastRetryInterval": "Jeda (min)",
       "longTaskTitle": "Mod tugas panjang",
       "longTaskHint": "Menggantikan had percubaan dengan bajet tunggu terkumpul (60 min lalai). Masa render, papan cerita, suara dan cantuman tidak dikira. Tamat apabila berjaya.",
-      "longTaskMinutes": "Bajet tunggu (min)"
+      "longTaskMinutes": "Bajet tunggu (min)",
+      "keyframeRatioHint": "Dalam mod bingkai pertama/akhir, nisbah aspek mengikut bingkai pertama, jadi pilihan ini tidak berkesan. Muat naik bingkai pertama menegak untuk video menegak."
     },
     "download": "Muat Turun",
     "downloading": "Memuat turun...",
@@ -344,9 +360,9 @@
       "timeout": "Masa tamat. Cuba prompt lebih pendek",
       "emptyPrompt": "Masukkan prompt",
       "promptTooLong": "Prompt melebihi 2000 aksara",
-      "network": "Ralat rangkaian",
+      "network": "Tiada respons yang boleh digunakan. Semak rangkaian, penyekat, atau proksi, kemudian cuba lagi.",
       "internal": "Ralat pelayan",
-      "upstream": "Ralat perkhidmatan AI",
+      "upstream": "Perkhidmatan menolak dan halaman tidak dapat mengelaskannya. Baris seterusnya ialah teks asal.",
       "noResult": "Tiada hasil. Cuba lagi",
       "videoFailed": "Penjanaan gagal di hulu. Cuba lagi kemudian atau tukar model.",
       "pollTimeout": "Tiada hasil selepas 15 minit. Semak kemudian dengan ID tugas di bawah.",
@@ -363,7 +379,16 @@
       "fastRetryExpired": "Pusingan ini tamat; kembali ke rentak biasa sehingga pusingan seterusnya.",
       "fastRetryChainWait": "Rantaian · pusingan {round} bermula dalam {x}",
       "longTaskActive": "Tugas panjang · menunggu {waited} · tinggal {left}",
-      "longTaskExpired": "Bajet tunggu {minutes} minit habis tetapi baris gilir masih penuh. Semak kemudian dengan ID tugas."
+      "longTaskExpired": "Bajet tunggu {minutes} minit habis tetapi baris gilir masih penuh. Semak kemudian dengan ID tugas.",
+      "offline": "Pelayar ini sedang luar talian. Sambung lalu cuba lagi.",
+      "unreachable": "Kedua-dua domain API Agnes tidak memulangkan hasil. Mungkin rangkaian, penyekat iklan, proksi, atau API yang buat seketika tidak dapat dihubungi. Tukar rangkaian atau jeda penyekat.",
+      "badResponse": "API menjawab, tetapi isi bukan hasil. Cuba lagi kemudian.",
+      "badRequest": "Perkhidmatan menolak parameter ini. Semak teks, tempoh, nisbah, dan rujukan. Menghantar permintaan yang sama tidak akan berjaya.",
+      "contentBlocked": "Kandungan tidak lulus semakan. Ubah teks atau imej rujukan, kemudian hantar semula.",
+      "payloadTooLarge": "Permintaan terlalu besar. Pendekkan teks atau kurangkan imej rujukan.",
+      "forbidden": "Perkhidmatan menolak akses. Mungkin kebenaran atau rantau. Semak tapak kunci atau tukar model.",
+      "notFound": "Perkhidmatan tidak menemui alamat atau tugasan ini. Semak sama ada model masih ditawarkan.",
+      "serverError": "Perkhidmatan gagal. Bukan parameter dan bukan kunci. Cuba lagi kemudian."
     },
     "githubNote": "Demo web ini hanya menyediakan fungsi asas teks-ke-imej dan teks-ke-video. Untuk set lengkap (video kreatif panjang, video skrip, penyampai digital AI, narasi TTS, sari kata automatik, sambung semula, dan banyak lagi), muat turun aplikasi desktop dari GitHub.",
     "seoTitle": "Penjana Video AI Percuma Dalam Talian | Agnes Video Generator",
@@ -525,7 +550,10 @@
     "helpLinks": {
       "queue": "Apabila giliran penuh",
       "key": "Cara mendapatkan kunci API percuma",
-      "trouble": "Ralat lain"
+      "trouble": "Ralat lain",
+      "commonErrors": "Maksud ralat ini",
+      "issue": "Buka issue",
+      "issueHint": "Jika masih belum selesai, buka issue di repositori Agnes Video Generator. Nyatakan kod, masa, model, dan sama ada itu satu klip, filem berbilang babak, atau imej. Jangan lampirkan kunci API."
     }
   }
 }

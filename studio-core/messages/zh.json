@@ -107,13 +107,24 @@
       "videoFailed": "视频生成失败",
       "pollTimeout": "轮询超时",
       "concatFailed": "拼接失败",
-      "network": "网络错误，请检查连接后重试",
+      "network": "请求没有得到可用的响应。请检查网络、广告拦截或代理后再试。",
       "invalidApiKey": "API Key 无效，请检查后重试",
       "rateLimited": "API 调用频繁，请稍后重试",
       "aborted": "已取消",
       "maxConsecutiveFailures": "连续失败次数过多",
       "submitFailed": "提交失败",
-      "downloadFailed": "下载失败"
+      "downloadFailed": "下载失败",
+      "offline": "当前浏览器处于离线状态。连上网络后再试。",
+      "unreachable": "两个 Agnes 接口域名都没有返回结果。可能是网络、广告拦截或代理，也可能是接口暂时不可达。请换网络或关闭拦截后再试。",
+      "badResponse": "接口有响应，但内容不是有效结果。请稍后重试。",
+      "badRequest": "上游拒绝了这次参数。请检查提示词、时长、比例和参考素材。用同一份参数重试不会成功。",
+      "contentBlocked": "内容未通过上游审核。请修改提示词或参考图后再提交。",
+      "payloadTooLarge": "提交内容过大。请缩短提示词或减少参考图。",
+      "forbidden": "上游拒绝访问，可能是权限或地区限制。请确认 Key 对应的站点，或换一个模型。",
+      "notFound": "上游找不到这个接口或任务。请确认模型仍可用。",
+      "serverError": "上游服务出错。这不是参数或 Key 的问题，请稍后再试。",
+      "upstreamError": "上游拒绝了请求，页面没能归类。下一行是原始说明。",
+      "noVideoId": "上游没有返回任务编号。请重试。"
     },
     "taskListTitle": "任务列表",
     "newProject": "新建项目",
@@ -147,7 +158,7 @@
     "clearLog": "清空",
     "errorHint_invalidApiKey": "请检查 API Key 是否正确，可在上方重新输入。",
     "errorHint_rateLimited": "视频提交限速为每分钟 1 次，请稍候片刻后重试。",
-    "errorHint_network": "请检查网络连接后重试。若持续失败，可能是 API 服务暂时不可用。",
+    "errorHint_network": "两个接口域名都没有返回可用结果。请检查网络、广告拦截或代理；若只有本站失败，请到仓库提 Issue 并写上错误码。",
     "errorHint_submitFailed": "提交失败，可能是限速或服务波动。点击「重试失败场景」可自动重试。",
     "errorHint_pollTimeout": "生成超时（>30 分钟）。可能是服务排队拥堵，建议稍后重试。",
     "errorHint_maxConsecutiveFailures": "连续 10 次轮询失败，可能是网络或服务异常。请检查连接后重试。",
@@ -194,7 +205,11 @@
       "bookmarkShortcut": "快捷键：{key}",
       "bookmarkDismiss": "知道了",
       "bookmarkPromptTitle": "收藏这条提示词，下次直接用",
-      "bookmarkPromptBody": "复制之后顺手收藏本页，回来就能继续用这条提示词生成。"
+      "bookmarkPromptBody": "复制之后顺手收藏本页，回来就能继续用这条提示词生成。",
+      "viewResult": "查看产物",
+      "bookmarkCopy": "复制本页链接",
+      "bookmarkCopied": "链接已复制",
+      "bookmarkCopyHint": "复制后粘贴到浏览器地址栏，按 {key} 保存即可。"
     }
   },
   "demo": {
@@ -304,7 +319,7 @@
       "portraitRotationHint": "已知上游问题：Video 2.5 Flash 的 9:16 成片画面可能躺倒 90°，下载后请自行旋转。",
       "modeKeyframe": "首尾帧",
       "refImagesHint": "最多 {max} 张：视频会保留图中的角色、风格与场景元素。",
-      "keyframeHint": "首帧必填、尾帧可选。上游会忽略画面比例，成片固定为方形。",
+      "keyframeHint": "首帧必填、尾帧可选。成片比例跟随首帧，因此首帧请用目标比例（竖屏就用竖图）。",
       "firstFrame": "首帧",
       "lastFrame": "尾帧（可选）",
       "keyframeRequired": "首尾帧模式至少需要上传首帧",
@@ -321,7 +336,8 @@
       "fastRetryInterval": "两轮间隔（分钟）",
       "longTaskTitle": "长任务模式",
       "longTaskHint": "开启后不再按重试次数封顶，改为累计等待预算（默认 60 分钟）；渲染、分镜、配音、拼接时间不计入，成功即结束。",
-      "longTaskMinutes": "累计等待（分钟）"
+      "longTaskMinutes": "累计等待（分钟）",
+      "keyframeRatioHint": "首尾帧模式下画面比例跟随首帧，这里的选择不生效；要竖屏成片请上传竖版首帧。"
     },
     "download": "下载",
     "downloading": "下载中...",
@@ -345,9 +361,9 @@
       "timeout": "生成超时，请重试或缩短提示词",
       "emptyPrompt": "请输入提示词",
       "promptTooLong": "提示词过长，请控制在 2000 字符以内",
-      "network": "网络错误，请检查连接后重试",
+      "network": "请求没有得到可用的响应。请检查网络、广告拦截或代理后再试。",
       "internal": "服务异常，请稍后重试",
-      "upstream": "AI 服务异常，请稍后重试",
+      "upstream": "上游拒绝了请求，页面没能归类。下一行是原始说明。",
       "noResult": "未生成结果，请重试",
       "videoFailed": "上游生成失败。请稍候重试，或换一个模型。",
       "pollTimeout": "15 分钟后仍无结果。稍后可用下方的任务 ID 回查。",
@@ -364,7 +380,16 @@
       "fastRetryExpired": "本轮快速重试结束，已回到常规节奏，等待下一轮接力。",
       "fastRetryChainWait": "接力等待中 · {x} 后开启第 {round} 轮",
       "longTaskActive": "长任务 · 已等待 {waited} · 剩余 {left}",
-      "longTaskExpired": "已达到 {minutes} 分钟等待上限，队列仍饱和；稍后可用任务 ID 回查。"
+      "longTaskExpired": "已达到 {minutes} 分钟等待上限，队列仍饱和；稍后可用任务 ID 回查。",
+      "offline": "当前浏览器处于离线状态。连上网络后再试。",
+      "unreachable": "两个 Agnes 接口域名都没有返回结果。可能是网络、广告拦截或代理，也可能是接口暂时不可达。请换网络或关闭拦截后再试。",
+      "badResponse": "接口有响应，但内容不是有效结果。请稍后重试。",
+      "badRequest": "上游拒绝了这次参数。请检查提示词、时长、比例和参考素材。用同一份参数重试不会成功。",
+      "contentBlocked": "内容未通过上游审核。请修改提示词或参考图后再提交。",
+      "payloadTooLarge": "提交内容过大。请缩短提示词或减少参考图。",
+      "forbidden": "上游拒绝访问，可能是权限或地区限制。请确认 Key 对应的站点，或换一个模型。",
+      "notFound": "上游找不到这个接口或任务。请确认模型仍可用。",
+      "serverError": "上游服务出错。这不是参数或 Key 的问题，请稍后再试。"
     },
     "seoTitle": "免费在线 AI 视频生成器 | Agnes Video Generator",
     "seoDescription": "免费在线 AI 视频与图片生成：图像用 agnes-image-2.5-flash；单段视频用限时免费的 Video 2.5 Flash（文生视频、参考图、首尾帧，4–12 秒，6 种比例）；多场景短片从「网页版」进入多镜成片，自动拆成 2–5 段并在浏览器内拼接。无需安装、无需信用卡，API Key 只保存在本地浏览器。",
@@ -525,7 +550,10 @@
     "helpLinks": {
       "queue": "队列满了怎么处理",
       "key": "如何领取免费 API Key",
-      "trouble": "其他报错排查"
+      "trouble": "其他报错排查",
+      "commonErrors": "这条报错是什么意思",
+      "issue": "提交 Issue",
+      "issueHint": "若仍解决不了，请到 Agnes Video Generator 仓库提交 Issue：写上错误码、大概时间、模型，以及是单镜、多镜还是图像。不要附带 API Key。"
     }
   }
 }

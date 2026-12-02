@@ -208,7 +208,8 @@ describe('VideoPanel · 提交', () => {
     typePrompt('测试');
     generate();
     await settle();
-    expect(screen.getByText('errors.upstream')).toBeInTheDocument();
+    // 500 归类为 server_error（不再是笼统的 upstream）
+    expect(screen.getByText('errors.serverError')).toBeInTheDocument();
     expect(screen.getByText('上游拒绝')).toBeInTheDocument();
     first.unmount();
 
@@ -244,7 +245,8 @@ describe('VideoPanel · 提交', () => {
     typePrompt('测试');
     generate();
     await settle();
-    expect(screen.getByText('errors.network')).toBeInTheDocument();
+    // 在线状态下两个域名都失败 → unreachable（离线才是 offline）
+    expect(screen.getByText(/errors\.(unreachable|offline)/)).toBeInTheDocument();
     expect(spy).toHaveBeenCalledTimes(2);
   });
 

@@ -50,6 +50,7 @@ export default function BookmarkNudge({
   // 首帧统一不显示，挂载后再读 localStorage，避免 SSR / 水合不一致
   const [dismissed, setDismissed] = useState(true);
   const [shortcut, setShortcut] = useState('');
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     try {
@@ -88,6 +89,43 @@ export default function BookmarkNudge({
     trackRetentionEvent('bookmark_nudge_dismiss', { place });
   };
 
+  /**
+   * 一键收藏 = 复制本页链接。
+   * ─────────────────────────────────────────────────────────────
+   * 浏览器不允许脚本直接打开「添加书签」对话框（无 bookmark API），所以能给
+   * 用户的最高效路径是：点按钮复制链接 → 粘贴到地址栏 → 按快捷键保存。
+   * 这一步把「记住快捷键并自己复制地址」压缩成一次点击，移动端（没有键盘
+   * 快捷键）也因此有了可执行的入口。
+   */
+  const handleCopy = async () => {
+    const href = typeof window === 'undefined' ? '' : window.location.href;
+    if (!href) return;
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(href);
+      ok = true;
+    } catch {
+      // 无剪贴板权限 / 非安全上下文：退回 execCommand 老路径
+      try {
+        const el = document.createElement('textarea');
+        el.value = href;
+        el.setAttribute('readonly', '');
+        el.style.position = 'fixed';
+        el.style.opacity = '0';
+        document.body.appendChild(el);
+        el.select();
+        ok = document.execCommand('copy');
+        el.remove();
+      } catch {
+        ok = false;
+      }
+    }
+    if (!ok) return;
+    setCopied(true);
+    trackRetentionEvent('bookmark_nudge_copy', { place });
+    window.setTimeout(() => setCopied(false), 2500);
+  };
+
   if (!visible) return null;
 
   const isPrompt = place === 'prompt';
@@ -110,13 +148,33 @@ export default function BookmarkNudge({
           {t('library.bookmarkShortcut', { key: shortcut })}
         </p>
       )}
-      <button
-        type="button"
-        onClick={handleDismiss}
-        className="mt-2 text-xs text-muted hover:text-ink-2 underline underline-offset-2 transition-colors"
-      >
-        {t('library.bookmarkDismiss')}
-      </button>
+
+      {/* 主动作：一键复制链接（浏览器禁止脚本直接建书签，这是最短的可执行路径） */}
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/15 px-2.5 py-1.5 text-xs font-medium text-accent transition hover:bg-accent/25"
+        >
+          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          {copied ? t('library.bookmarkCopied') : t('library.bookmarkCopy')}
+        </button>
+        <button
+          type="button"
+          onClick={handleDismiss}
+          className="text-xs text-muted hover:text-ink-2 underline underline-offset-2 transition-colors"
+        >
+          {t('library.bookmarkDismiss')}
+        </button>
+      </div>
+
+      {copied && shortcut && (
+        <p className="mt-1.5 text-xs text-muted leading-relaxed">
+          {t('library.bookmarkCopyHint', { key: shortcut })}
+        </p>
+      )}
     </div>
   );
 }

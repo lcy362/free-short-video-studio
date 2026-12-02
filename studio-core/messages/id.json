@@ -107,13 +107,24 @@
       "videoFailed": "Pembuatan video gagal",
       "pollTimeout": "Polling timeout",
       "concatFailed": "Penggabungan gagal",
-      "network": "Kesalahan jaringan, periksa koneksi",
+      "network": "Tidak ada respons yang bisa dipakai. Periksa jaringan, pemblokir, atau proksi, lalu coba lagi.",
       "invalidApiKey": "API Key tidak valid",
       "rateLimited": "Batas API, coba lagi nanti",
       "aborted": "Cancelled",
       "maxConsecutiveFailures": "Too many consecutive failures",
       "submitFailed": "Submission failed",
-      "downloadFailed": "Download failed"
+      "downloadFailed": "Download failed",
+      "offline": "Peramban ini sedang offline. Sambungkan lalu coba lagi.",
+      "unreachable": "Kedua domain API Agnes tidak mengembalikan hasil. Bisa jaringan, pemblokir iklan, proksi, atau API yang sementara tidak terjangkau. Ganti jaringan atau jeda pemblokir.",
+      "badResponse": "API menjawab, tetapi isinya bukan hasil. Coba lagi nanti.",
+      "badRequest": "Layanan menolak parameter ini. Periksa teks, durasi, rasio, dan referensi. Mengirim permintaan yang sama tidak akan berhasil.",
+      "contentBlocked": "Konten tidak lolos pemeriksaan. Ubah teks atau gambar referensi, lalu kirim lagi.",
+      "payloadTooLarge": "Permintaan terlalu besar. Pendekkan teks atau kurangi gambar referensi.",
+      "forbidden": "Layanan menolak akses. Bisa izin atau wilayah. Periksa situs kunci atau ganti model.",
+      "notFound": "Layanan tidak menemukan alamat atau tugas ini. Periksa apakah model masih tersedia.",
+      "serverError": "Layanan gagal. Bukan parameter dan bukan kunci. Coba lagi nanti.",
+      "upstreamError": "Layanan menolak dan halaman tidak bisa mengklasifikasikannya. Baris berikutnya adalah teks asli.",
+      "noVideoId": "Layanan tidak mengembalikan nomor tugas. Coba lagi."
     },
     "taskListTitle": "Task List",
     "newProject": "New Project",
@@ -147,7 +158,7 @@
     "clearLog": "Clear",
     "errorHint_invalidApiKey": "Please check your API Key and re-enter it above.",
     "errorHint_rateLimited": "Video submission is limited to 1 per minute. Please wait and retry.",
-    "errorHint_network": "Check your network connection. If it persists, the API service may be temporarily unavailable.",
+    "errorHint_network": "Kedua domain API tidak mengembalikan hasil yang bisa dipakai. Periksa jaringan, pemblokir, atau proksi. Jika hanya situs ini, tulis kodenya di issue.",
     "errorHint_submitFailed": "Submission failed due to rate limiting or service fluctuation. Click \"Retry Failed Scenes\" to auto-retry.",
     "errorHint_pollTimeout": "Generation timed out (>30 min). The service may be congested; try again later.",
     "errorHint_maxConsecutiveFailures": "10 consecutive poll failures. Check your connection and retry.",
@@ -194,7 +205,11 @@
       "bookmarkShortcut": "Pintasan: {key}",
       "bookmarkDismiss": "Mengerti",
       "bookmarkPromptTitle": "Simpan prompt ini untuk nanti",
-      "bookmarkPromptBody": "Setelah menyalin, simpan halaman ini agar prompt bisa langsung dipakai saat Anda kembali."
+      "bookmarkPromptBody": "Setelah menyalin, simpan halaman ini agar prompt bisa langsung dipakai saat Anda kembali.",
+      "viewResult": "Lihat hasil",
+      "bookmarkCopy": "Salin tautan halaman ini",
+      "bookmarkCopied": "Tautan disalin",
+      "bookmarkCopyHint": "Tempel di bilah alamat, lalu tekan {key} untuk menyimpan."
     }
   },
   "demo": {
@@ -303,7 +318,7 @@
       "portraitRotationHint": "Masalah hulu yang diketahui: klip 9:16 dari Video 2.5 Flash bisa diputar miring 90°. Putar file setelah diunduh.",
       "modeKeyframe": "Frame awal/akhir",
       "refImagesHint": "Hingga {max} gambar: karakter, gaya, dan elemen latar dipertahankan.",
-      "keyframeHint": "Frame awal wajib, frame akhir opsional. Rasio aspek diabaikan; video keluar persegi.",
+      "keyframeHint": "Frame awal wajib, frame akhir opsional. Hasil mengikuti frame awal, jadi unggah gambar dengan rasio yang diinginkan (gambar vertikal untuk video vertikal).",
       "firstFrame": "Frame awal",
       "lastFrame": "Frame akhir (opsional)",
       "keyframeRequired": "Mode frame awal/akhir butuh minimal frame awal",
@@ -320,7 +335,8 @@
       "fastRetryInterval": "Jeda (menit)",
       "longTaskTitle": "Mode tugas panjang",
       "longTaskHint": "Menggantikan batas percobaan dengan anggaran tunggu kumulatif (default 60 menit). Waktu render, storyboard, suara, dan penggabungan tidak dihitung. Selesai saat berhasil.",
-      "longTaskMinutes": "Anggaran tunggu (menit)"
+      "longTaskMinutes": "Anggaran tunggu (menit)",
+      "keyframeRatioHint": "Dalam mode frame awal/akhir, rasio aspek mengikuti frame awal, jadi pilihan ini tidak berlaku. Unggah frame awal vertikal untuk video vertikal."
     },
     "download": "Unduh",
     "downloading": "Mengunduh...",
@@ -344,9 +360,9 @@
       "timeout": "Waktu habis. Coba prompt lebih pendek",
       "emptyPrompt": "Masukkan prompt",
       "promptTooLong": "Prompt > 2000 karakter",
-      "network": "Kesalahan jaringan",
+      "network": "Tidak ada respons yang bisa dipakai. Periksa jaringan, pemblokir, atau proksi, lalu coba lagi.",
       "internal": "Kesalahan server",
-      "upstream": "Kesalahan layanan AI",
+      "upstream": "Layanan menolak dan halaman tidak bisa mengklasifikasikannya. Baris berikutnya adalah teks asli.",
       "noResult": "Tidak ada hasil. Coba lagi",
       "videoFailed": "Pembuatan gagal di hulu. Coba lagi nanti atau ganti model.",
       "pollTimeout": "Tidak ada hasil setelah 15 menit. Periksa nanti dengan ID tugas di bawah.",
@@ -363,7 +379,16 @@
       "fastRetryExpired": "Putaran ini selesai; kembali ke ritme normal sampai putaran berikutnya.",
       "fastRetryChainWait": "Rantai · putaran {round} mulai dalam {x}",
       "longTaskActive": "Tugas panjang · menunggu {waited} · sisa {left}",
-      "longTaskExpired": "Anggaran tunggu {minutes} menit habis tetapi antrean masih penuh. Periksa lagi nanti dengan ID tugas."
+      "longTaskExpired": "Anggaran tunggu {minutes} menit habis tetapi antrean masih penuh. Periksa lagi nanti dengan ID tugas.",
+      "offline": "Peramban ini sedang offline. Sambungkan lalu coba lagi.",
+      "unreachable": "Kedua domain API Agnes tidak mengembalikan hasil. Bisa jaringan, pemblokir iklan, proksi, atau API yang sementara tidak terjangkau. Ganti jaringan atau jeda pemblokir.",
+      "badResponse": "API menjawab, tetapi isinya bukan hasil. Coba lagi nanti.",
+      "badRequest": "Layanan menolak parameter ini. Periksa teks, durasi, rasio, dan referensi. Mengirim permintaan yang sama tidak akan berhasil.",
+      "contentBlocked": "Konten tidak lolos pemeriksaan. Ubah teks atau gambar referensi, lalu kirim lagi.",
+      "payloadTooLarge": "Permintaan terlalu besar. Pendekkan teks atau kurangi gambar referensi.",
+      "forbidden": "Layanan menolak akses. Bisa izin atau wilayah. Periksa situs kunci atau ganti model.",
+      "notFound": "Layanan tidak menemukan alamat atau tugas ini. Periksa apakah model masih tersedia.",
+      "serverError": "Layanan gagal. Bukan parameter dan bukan kunci. Coba lagi nanti."
     },
     "githubNote": "Demo web ini hanya menyediakan fungsi dasar teks-ke-gambar dan teks-ke-video. Untuk fitur lengkap (video kreatif panjang, video naskah, pembawa acara digital AI, narasi TTS, subtitle otomatis, lanjutkan, dan lainnya), unduh aplikasi desktop dari GitHub.",
     "seoTitle": "Generator Video AI Gratis Online | Agnes Video Generator",
@@ -525,7 +550,10 @@
     "helpLinks": {
       "queue": "Jika antrean penuh",
       "key": "Cara mendapat API key gratis",
-      "trouble": "Kesalahan lain"
+      "trouble": "Kesalahan lain",
+      "commonErrors": "Arti kesalahan ini",
+      "issue": "Buka issue",
+      "issueHint": "Jika belum selesai, buka issue di repositori Agnes Video Generator. Cantumkan kode, waktu, model, dan apakah itu satu klip, film banyak adegan, atau gambar. Jangan lampirkan API key."
     }
   }
 }

@@ -26,6 +26,7 @@ import {
   type VideoRatio,
 } from '../lib/demo-types';
 import { fetchWithFailback } from '../lib/api-client';
+import { buildVideoSubmitPayload } from '../lib/submit-payload';
 import {
   trackApiKeyPanelFocus,
   trackDemoError,
@@ -33,20 +34,28 @@ import {
   trackGenerationSuccess,
   trackGetKeyClick,
 } from '../lib/analytics';
+import {
+  browserOnline,
+  classifySubmitStatus,
+  classifyTransportFailure,
+  demoErrorText,
+  readUpstreamError,
+} from '../lib/submit-errors';
 import { useGenerationAbandon } from '../lib/use-generation-abandon';
+import { scrollStageIntoView } from '../lib/scroll-stage';
 import { readPrefillPrompt } from '../lib/prompt-prefill';
 import {
   DEFAULT_FAST_RETRY_SETTINGS,
   EMPTY_FAST_RETRY_RUN,
   SLOW_RETRY_MAX,
   clampLongTaskMinutes,
-  decideRetry,
   fastRetryChainRemainingMs,
   fastRetryRemainingMs,
   formatRemaining,
   isFastRetryAvailable,
   loadFastRetrySettings,
   longTaskRemainingMs,
+  noteBusyAndDecide,
   saveFastRetrySettings,
   type FastRetryRun,
   type FastRetrySettings,
@@ -76,20 +85,7 @@ function newAudioSlot(): AudioSlot {
  * W1 崩页根因：直接把对象塞进字符串 state，渲染时 errorMsg.split 抛 TypeError。
  */
 function parseUpstreamError(err: unknown): { message: string; code: string } {
-  if (!err) return { message: '', code: '' };
-  if (typeof err === 'string') return { message: err, code: '' };
-  // 数字 / 布尔 / bigint 直接可读；symbol / function 没有可展示内容
-  if (typeof err === 'number' || typeof err === 'boolean' || typeof err === 'bigint') {
-    return { message: String(err), code: '' };
-  }
-  if (typeof err === 'object') {
-    const e = err as { code?: unknown; message?: unknown };
-    return {
-      message: typeof e.message === 'string' ? e.message : JSON.stringify(err),
-      code: typeof e.code === 'string' ? e.code : '',
-    };
-  }
-  return { message: '', code: '' };
+  return readUpstreamError(err);
 }
 
 function extractVideoUrl(data: any): string | null {
@@ -120,27 +116,13 @@ type SubmitOutcome =
  * 终止性失败：401/403/404/413/422/400 等其他 4xx，立即返回最终结果。
  */
 function classifySubmitResponse(resp: Response, data: any): SubmitOutcome {
-  const parsed = parseUpstreamError(data?.error);
-  const code = parsed.code || (typeof data?.code === 'string' ? data.code : '');
-
-  if (resp.status === 401) return { kind: 'failed', code: 'invalid_api_key', detail: '' };
-
-  // 忙轨：队列饱和 / 限流 / 请求超时
-  if (resp.status === 503 || resp.status === 429 || resp.status === 408 || resp.status === 425) {
-    return { kind: 'queue_full', detail: parsed.message || code };
-  }
-
   if (!resp.ok) {
-    if (resp.status === 403) return { kind: 'failed', code: 'forbidden', detail: parsed.message };
-    if (resp.status === 404) return { kind: 'failed', code: 'not_found', detail: parsed.message };
-    if (resp.status === 413) return { kind: 'failed', code: 'payload_too_large', detail: parsed.message };
-    if (resp.status === 422) return { kind: 'failed', code: 'invalid_parameter', detail: parsed.message };
-    if (resp.status === 400) return { kind: 'failed', code: 'bad_request', detail: parsed.message };
-    return {
-      kind: 'failed',
-      code: 'upstream_error',
-      detail: parsed.message || JSON.stringify(data).slice(0, 300),
-    };
+    const failure = classifySubmitStatus(resp.status, data);
+    // 429 与 503 一样走快速重试；终态仍记 queue_full，避免限流被算成参数错误。
+    if (failure.code === 'queue_full' || failure.code === 'rate_limited') {
+      return { kind: 'queue_full', detail: failure.detail };
+    }
+    return { kind: 'failed', code: failure.code, detail: failure.detail };
   }
 
   const id = data?.video_id || data?.task_id || data?.id;
@@ -167,9 +149,15 @@ async function requestSubmitOnce(
       },
       locale,
     );
-    return classifySubmitResponse(resp, await resp.json());
+    let data: unknown;
+    try {
+      data = await resp.json();
+    } catch {
+      return { kind: 'failed', code: 'bad_response', detail: '' };
+    }
+    return classifySubmitResponse(resp, data);
   } catch {
-    return { kind: 'failed', code: 'network', detail: '' };
+    return { kind: 'failed', code: classifyTransportFailure(browserOnline()), detail: '' };
   }
 }
 
@@ -229,6 +217,8 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
   const attemptsRef = useRef(0);
   // 作品库记录 id：本次生成的状态与结果 URL 都写回这一条
   const libraryItemIdRef = useRef('');
+  const stageRef = useRef<HTMLDivElement>(null);
+  const skipStageScrollRef = useRef(true);
   const fastSettingsRef = useRef(fastSettings);
   // 可被「手动开启快速重试」提前唤醒的等待器
   const sleepRef = useRef<{ timer: ReturnType<typeof setTimeout>; resolve: () => void } | null>(null);
@@ -263,6 +253,15 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
   }));
 
   const fastMinutes = fastSettings.minutes;
+
+  useEffect(() => {
+    if (skipStageScrollRef.current) {
+      skipStageScrollRef.current = false;
+      return;
+    }
+    if (status === 'idle') return;
+    scrollStageIntoView(stageRef.current);
+  }, [status]);
   useEffect(() => {
     fastSettingsRef.current = fastSettings;
   }, [fastSettings]);
@@ -522,22 +521,7 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
   /** 把提交失败的 code 映射成用户可读的终态错误 */
   const finishSubmitError = useCallback(
     (code: string, detail: string) => {
-      switch (code) {
-        case 'network':
-          finishWithError('network', t('errors.network'));
-          return;
-        case 'invalid_api_key':
-          finishWithError('invalid_api_key', t('errors.invalidApiKey'));
-          return;
-        case 'rate_limited':
-          finishWithError('rate_limited', t('errors.rateLimited'));
-          return;
-        case 'no_video_id':
-          finishWithError('no_video_id', t('errors.noResult'));
-          return;
-        default:
-          finishWithError('upstream_error', `${t('errors.upstream')}\n${detail}`);
-      }
+      finishWithError(code, demoErrorText(t, code, detail));
     },
     [finishWithError, t],
   );
@@ -553,7 +537,7 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
 
   /**
    * ── 队列重试循环（慢速 5×30s + 快速重试模式）──
-   * 每次收到忙信号都交给 `decideRetry` 判定下一跳节奏；必须串行，用递归而不是 for + await。
+   * 每次收到忙信号都交给 `noteBusyAndDecide`（与多镜每一段共用）；必须串行，用递归而不是 for + await。
    */
   const submitLoop = useCallback(
     async (payload: Record<string, unknown>): Promise<void> => {
@@ -575,11 +559,8 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
       }
 
       // ── 上游免费队列饱和 / 限流：累计忙信号，决定下一跳节奏 ──
-      run.busyStreak += 1;
-      if (run.fastStartedAt) run.fastAttempts += 1;
+      const decision = noteBusyAndDecide(run, fastSettingsRef.current);
       setBusyStreak(run.busyStreak);
-
-      const decision = decideRetry({ settings: fastSettingsRef.current, run });
 
       if (decision.mode === 'exhausted') {
         const total = run.slowAttempts + run.fastAttempts;
@@ -595,26 +576,12 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
       }
 
       if (decision.mode === 'fast') {
-        if (decision.startNow) {
-          // 自动首轮 / 接力新一轮：参数沿用本任务当前值
-          if (decision.reason === 'chained') run.rounds += 1;
-          run.fastStartedAt = Date.now();
-          run.fastAttempts = 0;
-          run.chainPending = false;
-          run.chainStartedAt = 0;
-        }
         setChainPending(false);
         setFastExpired(false);
         setFastRun({ startedAt: run.fastStartedAt, attempts: run.fastAttempts });
       } else {
-        run.slowAttempts += 1;
         if (decision.reason === 'expired') {
           // 本轮到期：进入接力等待；距到期满 intervalMinutes 后的第一个忙信号自动开新一轮
-          run.fastStartedAt = 0;
-          run.fastAttempts = 0;
-          run.chainPending = true;
-          run.chainStartedAt = Date.now();
-          run.busyStreak = 0;
           setFastRun(null);
           setFastExpired(true);
           setChainPending(true);
@@ -624,7 +591,6 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
       }
 
       // 长任务预算：只累计「排队等待」时长；渲染 / 分镜 / 配音 / 拼接不计入
-      run.busyWaitedMs += decision.intervalMs;
       setBusyWaitedMs(run.busyWaitedMs);
 
       await wait(decision.intervalMs);
@@ -642,34 +608,17 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
       .slice(0, caps.maxRefAudios);
 
   /** 组装 /v1/videos 请求体（2.5 协议：mode / seconds / size / aspect_ratio + 素材） */
-  const buildSubmitPayload = (): Record<string, unknown> => {
-    // 固定 720P；不传 width/height/num_frames（旧版 v2.0 参数会返回 400 forbidden field）
-    const payload: Record<string, unknown> = {
-      model,
-      prompt: prompt.trim(),
-      seconds: duration,
-      size: '720P',
-      aspect_ratio: ratio,
-    };
-
-    if (mode === 'image') {
-      payload.mode = 'reference';
-      if (refImages.length) payload.images = refImages.map((i) => i.dataUrl);
-      const audios = collectAudioUrls();
-      if (audios.length) payload.audios = audios;
-      return payload;
-    }
-
-    if (mode === 'keyframe') {
-      payload.mode = 'keyframe';
-      if (frames[0]) payload.first_frame = frames[0].dataUrl;
-      if (frames[1]) payload.last_frame = frames[1].dataUrl;
-      return payload;
-    }
-
-    payload.mode = 'text';
-    return payload;
-  };
+  const buildSubmitPayload = (): Record<string, unknown> => buildVideoSubmitPayload({
+    model,
+    prompt,
+    mode,
+    ratio,
+    duration,
+    refImages: refImages.map((i) => i.dataUrl),
+    audios: collectAudioUrls(),
+    firstFrame: frames[0]?.dataUrl,
+    lastFrame: frames[1]?.dataUrl,
+  });
 
   /** 清空上一次运行的展示状态 */
   const resetRunState = () => {
@@ -1003,6 +952,15 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
         />
       </div>
 
+      {/* keyframe 模式比例由首帧决定：上游拒绝 aspect_ratio，必须提前讲清，
+          否则用户选了竖屏却拿到方形成片会以为是 bug（历史投诉即此）。 */}
+      {mode === 'keyframe' && (
+        <p className="text-xs text-warning/90 leading-relaxed">
+          {t('video.keyframeRatioHint')}
+        </p>
+      )}
+
+      <div ref={stageRef} className="space-y-5 scroll-mt-24">
       {/* 等待期：说明必须保持标签页打开、前端 JS 依赖与自托管入口 */}
       {(status === 'submitting' || status === 'generating') && <WaitingNotice />}
 
@@ -1140,6 +1098,7 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
           </button>
         </div>
       )}
+      </div>
     </div>
   );
 }

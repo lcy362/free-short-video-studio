@@ -107,13 +107,24 @@
       "videoFailed": "Video oluşturma başarısız",
       "pollTimeout": "Yoklama zaman aşımı",
       "concatFailed": "Birleştirme başarısız",
-      "network": "Ağ hatası, bağlantınızı kontrol edip tekrar deneyin",
+      "network": "Kullanılabilir bir yanıt gelmedi. Ağı, reklam engelini veya vekil sunucuyu kontrol edip yeniden deneyin.",
       "invalidApiKey": "API Key geçersiz, kontrol edip tekrar deneyin",
       "rateLimited": "API hız sınırına ulaşıldı, lütfen daha sonra tekrar deneyin",
       "aborted": "İptal edildi",
       "maxConsecutiveFailures": "Ardışık başarısızlık sayısı çok fazla",
       "submitFailed": "Gönderim başarısız",
-      "downloadFailed": "İndirme başarısız"
+      "downloadFailed": "İndirme başarısız",
+      "offline": "Bu tarayıcı çevrimdışı. Bağlanıp yeniden deneyin.",
+      "unreachable": "Agnes API alan adlarının ikisi de sonuç vermedi. Ağ, reklam engeli, vekil sunucu veya geçici API kesintisi olabilir. Ağı değiştirin veya engeli duraklatın.",
+      "badResponse": "API yanıt verdi ama içerik bir sonuç değil. Daha sonra yeniden deneyin.",
+      "badRequest": "Hizmet bu parametreleri reddetti. Metni, süreyi, oranı ve referansları kontrol edin. Aynı isteği yeniden göndermek işe yaramaz.",
+      "contentBlocked": "İçerik denetimden geçmedi. Metni veya referans görseli değiştirip yeniden gönderin.",
+      "payloadTooLarge": "İstek çok büyük. Metni kısaltın veya referans görselleri çıkarın.",
+      "forbidden": "Hizmet erişimi reddetti. Yetki veya bölge olabilir. Anahtarın sitesini kontrol edin veya modeli değiştirin.",
+      "notFound": "Hizmet bu adresi veya görevi bulamadı. Modelin hâlâ sunulup sunulmadığına bakın.",
+      "serverError": "Hizmet başarısız oldu. Parametre veya anahtar değildir. Daha sonra yeniden deneyin.",
+      "upstreamError": "Hizmet reddetti ve sayfa sınıflandıramadı. Sonraki satır özgün metindir.",
+      "noVideoId": "Hizmet görev numarası vermedi. Yeniden deneyin."
     },
     "taskListTitle": "Görev Listesi",
     "newProject": "Yeni Proje",
@@ -147,7 +158,7 @@
     "clearLog": "Temizle",
     "errorHint_invalidApiKey": "Lütfen API Key'inizi kontrol edip yukarıdan yeniden girin.",
     "errorHint_rateLimited": "Video gönderimi dakikada 1 ile sınırlıdır. Lütfen bekleyip tekrar deneyin.",
-    "errorHint_network": "Ağ bağlantınızı kontrol edin. Sorun sürerse API servisi geçici olarak kullanılamıyor olabilir.",
+    "errorHint_network": "İki API alan adı da kullanılabilir sonuç vermedi. Ağı, reklam engelini veya vekil sunucuyu kontrol edin. Yalnızca bu siteyse issue içine kodu yazın.",
     "errorHint_submitFailed": "Gönderim, hız sınırı veya servis dalgalanması nedeniyle başarısız oldu. Otomatik deneme için \"Başarısız Sahneleri Yeniden Dene\"ye tıklayın.",
     "errorHint_pollTimeout": "Oluşturma zaman aşımına uğradı (>30 dk). Servis yoğun olabilir; daha sonra tekrar deneyin.",
     "errorHint_maxConsecutiveFailures": "Ardışık 10 yoklama başarısız. Bağlantınızı kontrol edip tekrar deneyin.",
@@ -194,7 +205,11 @@
       "bookmarkShortcut": "Kısayol: {key}",
       "bookmarkDismiss": "Anladım",
       "bookmarkPromptTitle": "Bu istemi sonraki sefere saklayın",
-      "bookmarkPromptBody": "Kopyaladıktan sonra sayfayı da kaydedin; döndüğünüzde aynı istemi hemen kullanabilirsiniz."
+      "bookmarkPromptBody": "Kopyaladıktan sonra sayfayı da kaydedin; döndüğünüzde aynı istemi hemen kullanabilirsiniz.",
+      "viewResult": "Sonucu gör",
+      "bookmarkCopy": "Bu sayfanın bağlantısını kopyala",
+      "bookmarkCopied": "Bağlantı kopyalandı",
+      "bookmarkCopyHint": "Adres çubuğuna yapıştırın, kaydetmek için {key} tuşuna basın."
     }
   },
   "demo": {
@@ -304,7 +319,7 @@
       "portraitRotationHint": "Sağlayıcıdan kaynaklanan bilinen sorun: Video 2.5 Flash 9:16 klipler 90° dönük oynatılabilir. İndirdikten sonra dosyayı döndürün.",
       "modeKeyframe": "İlk/son kare",
       "refImagesHint": "En fazla {max} görsel: karakter, stil ve sahne öğeleri korunur.",
-      "keyframeHint": "İlk kare zorunlu, son kare isteğe bağlı. En-boy oranı yok sayılır, video kare çıkar.",
+      "keyframeHint": "İlk kare zorunlu, son kare isteğe bağlı. Çıktı ilk kareyi izler; bu yüzden onu istediğiniz oranda yükleyin (dikey video için dikey görsel).",
       "firstFrame": "İlk kare",
       "lastFrame": "Son kare (isteğe bağlı)",
       "keyframeRequired": "İlk/son kare modu en az ilk kareyi gerektirir",
@@ -321,7 +336,8 @@
       "fastRetryInterval": "Tur aralığı (dk)",
       "longTaskTitle": "Uzun görev modu",
       "longTaskHint": "Deneme sınırının yerine birikimli bekleme bütçesi (varsayılan 60 dk) kullanılır. Render, storyboard, ses ve birleştirme süresi sayılmaz. Başarıda biter.",
-      "longTaskMinutes": "Bekleme bütçesi (dk)"
+      "longTaskMinutes": "Bekleme bütçesi (dk)",
+      "keyframeRatioHint": "İlk/son kare modunda en-boy oranı ilk kareyi izler; bu seçim etkili olmaz. Dikey video için dikey ilk kare yükleyin."
     },
     "download": "İndir",
     "downloading": "İndiriliyor...",
@@ -345,9 +361,9 @@
       "timeout": "Oluşturma zaman aşımına uğradı. Tekrar deneyin veya prompt'unuzu kısaltın",
       "emptyPrompt": "Lütfen bir prompt girin",
       "promptTooLong": "Prompt, 2000 karakterlik limiti aşıyor",
-      "network": "Ağ hatası. Lütfen bağlantınızı kontrol edin",
+      "network": "Kullanılabilir bir yanıt gelmedi. Ağı, reklam engelini veya vekil sunucuyu kontrol edip yeniden deneyin.",
       "internal": "Sunucu hatası. Lütfen daha sonra tekrar deneyin",
-      "upstream": "Yapay zekâ hizmeti hatası. Lütfen daha sonra tekrar deneyin",
+      "upstream": "Hizmet reddetti ve sayfa sınıflandıramadı. Sonraki satır özgün metindir.",
       "noResult": "Sonuç üretilemedi. Lütfen tekrar deneyin",
       "videoFailed": "Üretim sağlayıcı tarafında başarısız oldu. Sonra tekrar deneyin veya model değiştirin.",
       "pollTimeout": "15 dakika sonra sonuç yok. Aşağıdaki görev ID’si ile sonra kontrol edin.",
@@ -364,7 +380,16 @@
       "fastRetryExpired": "Bu tur bitti; bir sonraki tura kadar normal tempoya dönüldü.",
       "fastRetryChainWait": "Zincir · {round}. tur {x} sonra başlıyor",
       "longTaskActive": "Uzun görev · beklendi {waited} · kalan {left}",
-      "longTaskExpired": "{minutes} dakikalık bekleme bütçesi tükendi ve kuyruk hâlâ dolu. Daha sonra görev kimliğiyle kontrol edin."
+      "longTaskExpired": "{minutes} dakikalık bekleme bütçesi tükendi ve kuyruk hâlâ dolu. Daha sonra görev kimliğiyle kontrol edin.",
+      "offline": "Bu tarayıcı çevrimdışı. Bağlanıp yeniden deneyin.",
+      "unreachable": "Agnes API alan adlarının ikisi de sonuç vermedi. Ağ, reklam engeli, vekil sunucu veya geçici API kesintisi olabilir. Ağı değiştirin veya engeli duraklatın.",
+      "badResponse": "API yanıt verdi ama içerik bir sonuç değil. Daha sonra yeniden deneyin.",
+      "badRequest": "Hizmet bu parametreleri reddetti. Metni, süreyi, oranı ve referansları kontrol edin. Aynı isteği yeniden göndermek işe yaramaz.",
+      "contentBlocked": "İçerik denetimden geçmedi. Metni veya referans görseli değiştirip yeniden gönderin.",
+      "payloadTooLarge": "İstek çok büyük. Metni kısaltın veya referans görselleri çıkarın.",
+      "forbidden": "Hizmet erişimi reddetti. Yetki veya bölge olabilir. Anahtarın sitesini kontrol edin veya modeli değiştirin.",
+      "notFound": "Hizmet bu adresi veya görevi bulamadı. Modelin hâlâ sunulup sunulmadığına bakın.",
+      "serverError": "Hizmet başarısız oldu. Parametre veya anahtar değildir. Daha sonra yeniden deneyin."
     },
     "seoTitle": "Çevrimiçi Ücretsiz Yapay Zekâ Video Oluşturucu | Agnes Video Generator",
     "seoDescription": "Tarayıcıda ücretsiz yapay zeka video ve görsel üretici. Görseller agnes-image-2.5-flash kullanır. Tek klip Video 2.5 Flash kullanır (metin, referans görseller, ilk/son kare, 4–12 sn, altı oran). Çok sahneli kısa videolar web stüdyosundan yaratıcı video sekmesinde açılır: bir fikir 2–5 klibe bölünüp tarayıcıda birleştirilir. Kurulum ve kart yok. API anahtarı tarayıcıda kalır.",
@@ -525,7 +550,10 @@
     "helpLinks": {
       "queue": "Kuyruk doluyken ne yapılır",
       "key": "Ücretsiz API anahtarı nasıl alınır",
-      "trouble": "Diğer hatalar"
+      "trouble": "Diğer hatalar",
+      "commonErrors": "Bu hatanın anlamı",
+      "issue": "Issue aç",
+      "issueHint": "Çözülmezse Agnes Video Generator deposunda issue açın. Kodu, saati, modeli ve tek klip, çok sahneli film ya da görsel olduğunu yazın. API anahtarını eklemeyin."
     }
   }
 }

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import {
   clearLibraryItems,
   deleteLibraryItem,
+  getLibraryPlayback,
   loadLibraryItems,
   requestStudioResume,
   subscribeLibrary,
@@ -54,6 +55,25 @@ export default function LibraryPanel({
     trackRetentionEvent('library_resume', { place: 'library', kind: item.kind });
     onResumeProject?.();
     requestStudioResume(item.projectRef);
+  };
+
+  /**
+   * 多镜成片的行内动作，按「有没有产物」分流：
+   * ─────────────────────────────────────────────────────────────
+   * 成片由 ffmpeg.wasm 在浏览器内存里拼出（blob: URL，刷新即失效），所以只看
+   * mediaUrl 永远判不出「已完成」。用 rendered 标记 + 本次会话的播放地址缓存：
+   *   · 有播放地址 → 「查看产物」直接播放（不再把人送回工作台重跑流程）；
+   *   · 已拼过但地址失效（刷新过）→ 仍是「查看产物」，回工作台用已完成各段重新拼接；
+   *   · 没拼过 → 「继续」，恢复未完成的生成。
+   * 历史记录没有 rendered 标记，靠 phase==='completed' 的旧数据兜底判断。
+   */
+  const creativeAction = (item: LibraryItem): { kind: 'view' | 'resume'; href?: string } => {
+    const playback = item.mediaUrl || getLibraryPlayback(item.id);
+    const hasProduct = item.status === 'completed' || !!item.rendered;
+    if (hasProduct) {
+      return { kind: 'view', href: playback };
+    }
+    return { kind: 'resume' };
   };
 
   const handleClear = () => {
@@ -131,15 +151,46 @@ export default function LibraryPanel({
                   {t('library.checkResult')}
                 </a>
               )}
-              {item.kind === 'creative' && item.projectRef && (
-                <button
-                  type="button"
-                  onClick={() => handleResume(item)}
-                  className="text-xs px-2.5 py-1 bg-paper-3 text-ink-2 rounded hover:bg-paper-2 transition"
-                >
-                  {t('library.resume')}
-                </button>
-              )}
+              {item.kind === 'creative' && item.projectRef && (() => {
+                const action = creativeAction(item);
+                if (action.kind === 'view' && action.href) {
+                  return (
+                    <a
+                      href={action.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => trackRetentionEvent('library_open', { place: 'library', kind: item.kind })}
+                      className="text-xs px-2.5 py-1 bg-accent/15 text-accent rounded hover:bg-accent/25 transition"
+                    >
+                      {t('library.viewResult')}
+                    </a>
+                  );
+                }
+                if (action.kind === 'view') {
+                  // 已拼过但 blob 地址随刷新失效：回工作台用已完成的各段重新拼接
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        trackRetentionEvent('library_reopen', { place: 'library', kind: item.kind });
+                        handleResume(item);
+                      }}
+                      className="text-xs px-2.5 py-1 bg-accent/15 text-accent rounded hover:bg-accent/25 transition"
+                    >
+                      {t('library.viewResult')}
+                    </button>
+                  );
+                }
+                return (
+                  <button
+                    type="button"
+                    onClick={() => handleResume(item)}
+                    className="text-xs px-2.5 py-1 bg-paper-3 text-ink-2 rounded hover:bg-paper-2 transition"
+                  >
+                    {t('library.resume')}
+                  </button>
+                );
+              })()}
               <button
                 type="button"
                 aria-pressed={!!item.favorite}

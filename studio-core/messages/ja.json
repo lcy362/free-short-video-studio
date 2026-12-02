@@ -107,13 +107,24 @@
       "videoFailed": "動画生成失敗",
       "pollTimeout": "ポーリングタイムアウト",
       "concatFailed": "結合失敗",
-      "network": "ネットワークエラー、接続を確認してください",
+      "network": "使える応答が返りませんでした。ネットワーク、広告ブロック、プロキシを確認して再試行してください。",
       "invalidApiKey": "無効なAPI Key",
       "rateLimited": "API制限、後で再試行してください",
       "aborted": "Cancelled",
       "maxConsecutiveFailures": "Too many consecutive failures",
       "submitFailed": "Submission failed",
-      "downloadFailed": "Download failed"
+      "downloadFailed": "Download failed",
+      "offline": "このブラウザはオフラインです。接続してから再試行してください。",
+      "unreachable": "Agnes の API ドメインはどちらも結果を返しませんでした。ネットワーク、広告ブロック、プロキシ、または API の一時的な不通のことがあります。別回線にするかブロックを止めてください。",
+      "badResponse": "API は応答しましたが、有効な結果ではありません。後で再試行してください。",
+      "badRequest": "上流がパラメータを拒否しました。プロンプト、長さ、比率、参照素材を確認してください。同じ内容の再送では成功しません。",
+      "contentBlocked": "内容が審査を通過しませんでした。プロンプトまたは参照画像を変えて再送してください。",
+      "payloadTooLarge": "送信内容が大きすぎます。プロンプトを短くするか参照画像を減らしてください。",
+      "forbidden": "上流がアクセスを拒否しました。権限または地域のことがあります。キーのサイトを確認するか、モデルを替えてください。",
+      "notFound": "上流がこのエンドポイントまたはタスクを見つけられません。モデルがまだ使えるか確認してください。",
+      "serverError": "上流のサービスが失敗しました。パラメータやキーの問題ではありません。後で再試行してください。",
+      "upstreamError": "上流が拒否し、ページは分類できませんでした。次の行が原文です。",
+      "noVideoId": "上流がタスク番号を返しませんでした。再試行してください。"
     },
     "taskListTitle": "Task List",
     "newProject": "New Project",
@@ -147,7 +158,7 @@
     "clearLog": "Clear",
     "errorHint_invalidApiKey": "Please check your API Key and re-enter it above.",
     "errorHint_rateLimited": "Video submission is limited to 1 per minute. Please wait and retry.",
-    "errorHint_network": "Check your network connection. If it persists, the API service may be temporarily unavailable.",
+    "errorHint_network": "どちらの API ドメインも使える結果を返しませんでした。ネットワーク、広告ブロック、プロキシを確認してください。このサイトだけなら Issue にエラーコードを書いてください。",
     "errorHint_submitFailed": "Submission failed due to rate limiting or service fluctuation. Click \"Retry Failed Scenes\" to auto-retry.",
     "errorHint_pollTimeout": "Generation timed out (>30 min). The service may be congested; try again later.",
     "errorHint_maxConsecutiveFailures": "10 consecutive poll failures. Check your connection and retry.",
@@ -194,7 +205,11 @@
       "bookmarkShortcut": "ショートカット：{key}",
       "bookmarkDismiss": "わかりました",
       "bookmarkPromptTitle": "このプロンプトをブックマーク",
-      "bookmarkPromptBody": "コピーしたらページも保存しておくと、次回すぐに同じプロンプトで生成できます。"
+      "bookmarkPromptBody": "コピーしたらページも保存しておくと、次回すぐに同じプロンプトで生成できます。",
+      "viewResult": "成果を見る",
+      "bookmarkCopy": "このページのリンクをコピー",
+      "bookmarkCopied": "リンクをコピーしました",
+      "bookmarkCopyHint": "アドレスバーに貼り付け、{key} で保存してください。"
     }
   },
   "demo": {
@@ -303,7 +318,7 @@
       "portraitRotationHint": "upstream の既知の問題です：Video 2.5 Flash の 9:16 動画は横向きに再生される場合があります。ダウンロード後に回転してください。",
       "modeKeyframe": "開始/終了フレーム",
       "refImagesHint": "最大 {max} 枚まで。キャラクター・スタイル・背景要素を保ちます。",
-      "keyframeHint": "開始フレームは必須、終了フレームは任意。アスペクト比は無視され、正方形で出力されます。",
+      "keyframeHint": "開始フレームは必須、終了フレームは任意。出力の縦横比は開始フレームに従うため、目的の比率の画像（縦動画なら縦向き）をアップロードしてください。",
       "firstFrame": "開始フレーム",
       "lastFrame": "終了フレーム（任意）",
       "keyframeRequired": "開始/終了フレームモードでは開始フレームが必要です",
@@ -320,7 +335,8 @@
       "fastRetryInterval": "ラウンド間隔（分）",
       "longTaskTitle": "ロングタスクモード",
       "longTaskHint": "試行回数の上限を、累計待機予算（既定 60 分）に置き換えます。レンダリング・絵コンテ・音声・結合の時間は予算に含まれず、成功で終了します。",
-      "longTaskMinutes": "累計待機（分）"
+      "longTaskMinutes": "累計待機（分）",
+      "keyframeRatioHint": "開始・終了フレームモードでは画面比は開始フレームに従うため、この選択は反映されません。縦動画にしたい場合は縦向きの開始フレームをアップロードしてください。"
     },
     "download": "ダウンロード",
     "downloading": "ダウンロード中...",
@@ -344,9 +360,9 @@
       "timeout": "タイムアウト。短いプロンプトで再試行",
       "emptyPrompt": "プロンプトを入力",
       "promptTooLong": "2000文字を超えています",
-      "network": "ネットワークエラー",
+      "network": "使える応答が返りませんでした。ネットワーク、広告ブロック、プロキシを確認して再試行してください。",
       "internal": "サーバーエラー",
-      "upstream": "AIサービスエラー",
+      "upstream": "上流が拒否し、ページは分類できませんでした。次の行が原文です。",
       "noResult": "結果なし。再試行",
       "videoFailed": "upstream 側で生成が失敗しました。時間をおいて再試行するか、別のモデルをお試しください。",
       "pollTimeout": "15 分経過しても結果がありません。下のタスク ID で後から確認できます。",
@@ -363,7 +379,16 @@
       "fastRetryExpired": "このラウンドは終了しました。次のラウンドまで通常のリズムに戻ります。",
       "fastRetryChainWait": "チェーン待機 · {x} 後に第 {round} ラウンド開始",
       "longTaskActive": "ロングタスク · 待機 {waited} · 残り {left}",
-      "longTaskExpired": "待機予算 {minutes} 分を使い切りましたが、キューはまだ満杯です。後でタスク ID で確認してください。"
+      "longTaskExpired": "待機予算 {minutes} 分を使い切りましたが、キューはまだ満杯です。後でタスク ID で確認してください。",
+      "offline": "このブラウザはオフラインです。接続してから再試行してください。",
+      "unreachable": "Agnes の API ドメインはどちらも結果を返しませんでした。ネットワーク、広告ブロック、プロキシ、または API の一時的な不通のことがあります。別回線にするかブロックを止めてください。",
+      "badResponse": "API は応答しましたが、有効な結果ではありません。後で再試行してください。",
+      "badRequest": "上流がパラメータを拒否しました。プロンプト、長さ、比率、参照素材を確認してください。同じ内容の再送では成功しません。",
+      "contentBlocked": "内容が審査を通過しませんでした。プロンプトまたは参照画像を変えて再送してください。",
+      "payloadTooLarge": "送信内容が大きすぎます。プロンプトを短くするか参照画像を減らしてください。",
+      "forbidden": "上流がアクセスを拒否しました。権限または地域のことがあります。キーのサイトを確認するか、モデルを替えてください。",
+      "notFound": "上流がこのエンドポイントまたはタスクを見つけられません。モデルがまだ使えるか確認してください。",
+      "serverError": "上流のサービスが失敗しました。パラメータやキーの問題ではありません。後で再試行してください。"
     },
     "githubNote": "ウェブ版は基本的なテキスト→画像 / テキスト→動画のみ対応しています。完全な機能（クリエイティブ長編動画、原稿動画、AIデジタルアンカー、TTSナレーション、自動字幕、レジューム機能など）は GitHub からデスクトップ版をダウンロードしてください。",
     "seoTitle": "無料オンライン AI 動画ジェネレーター | Agnes Video Generator",
@@ -525,7 +550,10 @@
     "helpLinks": {
       "queue": "キューが満杯のとき",
       "key": "無料 API キーの受け取り方",
-      "trouble": "その他のエラー"
+      "trouble": "その他のエラー",
+      "commonErrors": "このエラーの意味",
+      "issue": "Issue を出す",
+      "issueHint": "直らないときは Agnes Video Generator のリポジトリに Issue を出してください。エラーコード、時刻、モデル、単鏡・複数シーン・画像のどれかを書き、API キーは付けないでください。"
     }
   }
 }

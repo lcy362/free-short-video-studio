@@ -9,6 +9,12 @@ import MediaPreview from './MediaPreview';
 import { SIZE_OPTIONS } from '../lib/demo-types';
 import { fetchWithFailback } from '../lib/api-client';
 import {
+  browserOnline,
+  classifySubmitStatus,
+  classifyTransportFailure,
+  demoErrorText,
+} from '../lib/submit-errors';
+import {
   trackApiKeyPanelFocus,
   trackGenerationStart,
   trackGenerationSuccess,
@@ -94,8 +100,6 @@ export default function TextToImage({ apiKey }: Readonly<{ apiKey: string }>) {
         locale,
       );
 
-      const data = await resp.json();
-
       const fail = (code: string, msg: string) => {
         setErrorCode(code);
         setErrorMsg(msg);
@@ -110,19 +114,20 @@ export default function TextToImage({ apiKey }: Readonly<{ apiKey: string }>) {
         });
       };
 
-      if (resp.status === 401) {
-        fail('invalid_api_key', t('errors.invalidApiKey'));
-        return;
-      }
-
-      if (resp.status === 429) {
-        fail('rate_limited', t('errors.rateLimited'));
+      let data: any;
+      try {
+        data = await resp.json();
+      } catch {
+        const failure = resp.ok
+          ? { code: 'bad_response', detail: '' }
+          : classifySubmitStatus(resp.status, {});
+        fail(failure.code, demoErrorText(t, failure.code, failure.detail));
         return;
       }
 
       if (!resp.ok) {
-        const errMsg = data?.error?.message || data?.error || JSON.stringify(data).slice(0, 300);
-        fail('upstream_error', `${t('errors.upstream')}\n${errMsg}`);
+        const failure = classifySubmitStatus(resp.status, data);
+        fail(failure.code, demoErrorText(t, failure.code, failure.detail));
         return;
       }
 
@@ -144,12 +149,13 @@ export default function TextToImage({ apiKey }: Readonly<{ apiKey: string }>) {
         retry_count: 0,
       });
     } catch {
-      setErrorCode('network');
-      setErrorMsg(t('errors.network'));
+      const code = classifyTransportFailure(browserOnline());
+      setErrorCode(code);
+      setErrorMsg(demoErrorText(t, code));
       setStatus('error');
-      updateLibraryItem(libraryItemIdRef.current, { status: 'error', errorCode: 'network' });
+      updateLibraryItem(libraryItemIdRef.current, { status: 'error', errorCode: code });
       trackImageError({
-        code: 'network',
+        code,
         model: IMAGE_MODEL,
         elapsed_s: startedAtRef.current
           ? Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000))

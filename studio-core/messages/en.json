@@ -107,13 +107,24 @@
       "videoFailed": "Video generation failed",
       "pollTimeout": "Polling timeout",
       "concatFailed": "Concatenation failed",
-      "network": "Network error, please check connection and retry",
+      "network": "The request did not return a usable response. Check your network, ad blocker, or proxy, then try again.",
       "invalidApiKey": "Invalid API Key, please check and retry",
       "rateLimited": "API rate limited, please retry later",
       "aborted": "Cancelled",
       "maxConsecutiveFailures": "Too many consecutive failures",
       "submitFailed": "Submission failed",
-      "downloadFailed": "Download failed"
+      "downloadFailed": "Download failed",
+      "offline": "This browser is offline. Reconnect, then try again.",
+      "unreachable": "Neither Agnes API domain returned a result. This can be your network, an ad blocker, or a proxy, or the API may be temporarily unreachable. Try another network or turn the blocker off.",
+      "badResponse": "The API responded, but the body was not a valid result. Try again later.",
+      "badRequest": "The upstream rejected these parameters. Check the prompt, duration, ratio, and reference media. Retrying the same payload will not succeed.",
+      "contentBlocked": "The content did not pass upstream review. Change the prompt or reference image, then submit again.",
+      "payloadTooLarge": "The request is too large. Shorten the prompt or use fewer reference images.",
+      "forbidden": "The upstream refused access. This may be permissions or a region limit. Check that the key matches the selected site, or switch models.",
+      "notFound": "The upstream could not find this endpoint or task. Check that the model is still available.",
+      "serverError": "The upstream service failed. This is not your parameters or key. Try again later.",
+      "upstreamError": "The upstream rejected the request, and the page could not classify it. The next line is the raw message.",
+      "noVideoId": "The upstream did not return a task id. Try again."
     },
     "taskListTitle": "Task List",
     "newProject": "New Project",
@@ -147,7 +158,7 @@
     "clearLog": "Clear",
     "errorHint_invalidApiKey": "Please check your API Key and re-enter it above.",
     "errorHint_rateLimited": "Video submission is limited to 1 per minute. Please wait and retry.",
-    "errorHint_network": "Check your network connection. If it persists, the API service may be temporarily unavailable.",
+    "errorHint_network": "Neither API domain returned a usable result. Check your network, ad blocker, or proxy. If only this site fails, open an issue and include the error code.",
     "errorHint_submitFailed": "Submission failed due to rate limiting or service fluctuation. Click \"Retry Failed Scenes\" to auto-retry.",
     "errorHint_pollTimeout": "Generation timed out (>30 min). The service may be congested; try again later.",
     "errorHint_maxConsecutiveFailures": "10 consecutive poll failures. Check your connection and retry.",
@@ -194,7 +205,11 @@
       "bookmarkShortcut": "Shortcut: {key}",
       "bookmarkDismiss": "Got it",
       "bookmarkPromptTitle": "Bookmark this prompt for next time",
-      "bookmarkPromptBody": "After copying, save this page so you can reuse the prompt right away when you return."
+      "bookmarkPromptBody": "After copying, save this page so you can reuse the prompt right away when you return.",
+      "viewResult": "View result",
+      "bookmarkCopy": "Copy this page link",
+      "bookmarkCopied": "Link copied",
+      "bookmarkCopyHint": "Paste it into the address bar, then press {key} to save."
     }
   },
   "demo": {
@@ -304,7 +319,7 @@
       "portraitRotationHint": "Known upstream issue: 9:16 clips from Video 2.5 Flash may play rotated 90°. Rotate the file after download.",
       "modeKeyframe": "First/last frame",
       "refImagesHint": "Up to {max} images: characters, style and scene elements are preserved.",
-      "keyframeHint": "The first frame is required, the last is optional. Aspect ratio is ignored and the video comes out square.",
+      "keyframeHint": "The first frame is required, the last is optional. The output follows the first frame, so upload one in your target ratio (use a portrait image for vertical video).",
       "firstFrame": "First frame",
       "lastFrame": "Last frame (optional)",
       "keyframeRequired": "First/last frame mode needs at least the first frame",
@@ -321,7 +336,8 @@
       "fastRetryInterval": "Gap (min)",
       "longTaskTitle": "Long task mode",
       "longTaskHint": "Replaces the attempt cap with a total wait budget (60 min by default). Rendering, storyboard, voice and stitching time are not charged. Ends on success.",
-      "longTaskMinutes": "Wait budget (min)"
+      "longTaskMinutes": "Wait budget (min)",
+      "keyframeRatioHint": "In keyframe mode the aspect ratio follows the first frame, so this selection has no effect. Upload a portrait first frame for vertical video."
     },
     "download": "Download",
     "downloading": "Downloading...",
@@ -345,9 +361,9 @@
       "timeout": "Generation timed out. Try again or shorten your prompt",
       "emptyPrompt": "Please enter a prompt",
       "promptTooLong": "Prompt exceeds 2000 character limit",
-      "network": "Network error. Please check your connection",
+      "network": "The request did not return a usable response. Check your network, ad blocker, or proxy, then try again.",
       "internal": "Server error. Please try again later",
-      "upstream": "AI service error. Please try again later",
+      "upstream": "The upstream rejected the request, and the page could not classify it. The next line is the raw message.",
       "noResult": "No result generated. Please try again",
       "videoFailed": "Generation failed upstream. Retry later or switch model.",
       "pollTimeout": "No result after 15 minutes. Use the task ID below to check later.",
@@ -364,7 +380,16 @@
       "fastRetryExpired": "This fast-retry round ended; back to the normal pace until the next round.",
       "fastRetryChainWait": "Chaining · round {round} starts in {x}",
       "longTaskActive": "Long task · waited {waited} · {left} left",
-      "longTaskExpired": "Wait budget of {minutes} minutes used up and the queue is still full. Check back later with the task ID."
+      "longTaskExpired": "Wait budget of {minutes} minutes used up and the queue is still full. Check back later with the task ID.",
+      "offline": "This browser is offline. Reconnect, then try again.",
+      "unreachable": "Neither Agnes API domain returned a result. This can be your network, an ad blocker, or a proxy, or the API may be temporarily unreachable. Try another network or turn the blocker off.",
+      "badResponse": "The API responded, but the body was not a valid result. Try again later.",
+      "badRequest": "The upstream rejected these parameters. Check the prompt, duration, ratio, and reference media. Retrying the same payload will not succeed.",
+      "contentBlocked": "The content did not pass upstream review. Change the prompt or reference image, then submit again.",
+      "payloadTooLarge": "The request is too large. Shorten the prompt or use fewer reference images.",
+      "forbidden": "The upstream refused access. This may be permissions or a region limit. Check that the key matches the selected site, or switch models.",
+      "notFound": "The upstream could not find this endpoint or task. Check that the model is still available.",
+      "serverError": "The upstream service failed. This is not your parameters or key. Try again later."
     },
     "seoTitle": "Free AI Video Generator Online | Agnes Video Generator",
     "seoDescription": "Free in-browser AI video and image generator. Images use agnes-image-2.5-flash. Single clips use Video 2.5 Flash (text-to-video, reference images, first/last frame, 4–12 seconds, six aspect ratios). Multi-scene shorts open from the Web Studio on the creative-video tab: one idea becomes 2–5 clips and is stitched in the browser. No install and no credit card. The API key stays in your browser.",
@@ -525,7 +550,10 @@
     "helpLinks": {
       "queue": "What to do when the queue is full",
       "key": "How to get a free API key",
-      "trouble": "Other errors"
+      "trouble": "Other errors",
+      "commonErrors": "What this error means",
+      "issue": "Open an issue",
+      "issueHint": "If this still fails, open an issue on the Agnes Video Generator repository. Include the error code, approximate time, model, and whether it was a single clip, a multi-scene film, or an image. Do not include your API key."
     }
   }
 }

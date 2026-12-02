@@ -33,10 +33,21 @@ export interface LibraryItem {
   videoId?: string;
   errorCode?: string;
   favorite?: boolean;
-  /** 多镜成片：对应 task-store 里的项目 id，用于「继续」 */
+  /** 多镜成片：对应 task-store 里的项目 id，用于「继续」/「查看产物」 */
   projectRef?: string;
   /** 多镜成片进度，如 "2/3" */
   progress?: string;
+  /**
+   * 多镜成片：成片是否已经拼接完成（本次会话里已经产出过成片）。
+   * ─────────────────────────────────────────────────────────────
+   * 成片是 ffmpeg.wasm 在浏览器内存里拼出来的 blob URL，刷新即失效，所以
+   * 「有没有产物」不能只看 mediaUrl。这个标记持久化，配合下面的内存播放地址
+   * 决定按钮是「查看产物」还是「继续」：
+   *   - rendered + 内存里有播放地址 → 直接播放成片；
+   *   - rendered + 刷新后地址失效   → 回工作台，用已完成的各段重新拼接；
+   *   - 未 rendered                → 继续生成（原「继续」语义）。
+   */
+  rendered?: boolean;
 }
 
 export const LIBRARY_STORAGE_KEY = 'agnes-studio-library';
@@ -191,10 +202,12 @@ export function updateLibraryItem(id: string, patch: Partial<Omit<LibraryItem, '
 }
 
 export function deleteLibraryItem(id: string): void {
+  clearLibraryPlayback(id);
   write(readRaw().filter((i) => i.id !== id));
 }
 
 export function clearLibraryItems(): void {
+  clearLibraryPlayback();
   write([]);
 }
 
@@ -238,4 +251,31 @@ export function subscribeStudioResume(cb: (projectId: string) => void): () => vo
   };
   window.addEventListener(STUDIO_RESUME_EVENT, handler);
   return () => window.removeEventListener(STUDIO_RESUME_EVENT, handler);
+}
+
+// ─────────────────────────────────────────────────────────────
+// 成片播放地址（仅内存，不落盘）
+// ─────────────────────────────────────────────────────────────
+// 多镜成片是 ffmpeg.wasm 在浏览器里拼出来的 blob: URL，刷新即失效，
+// 因此不能写进 localStorage（library-store 只持久化远端地址）。
+// 这里用模块级 Map 记住「本次会话已拼接好的成片」，让作品库能直接播放；
+// 刷新后 Map 清空，作品库退回「回工作台重新拼接」的路径。
+const playbackUrls = new Map<string, string>();
+
+/** 记录某条作品本次会话可播放的成片地址（key 为 library item id） */
+export function setLibraryPlayback(itemId: string, url: string): void {
+  if (!itemId || !url) return;
+  playbackUrls.set(itemId, url);
+  notify();
+}
+
+/** 取本次会话可播放的成片地址；刷新或未拼接时返回 undefined */
+export function getLibraryPlayback(itemId: string): string | undefined {
+  return playbackUrls.get(itemId);
+}
+
+/** 清空播放地址缓存（作品库清空 / 删除单条时同步清理，避免 Map 无限增长） */
+export function clearLibraryPlayback(itemId?: string): void {
+  if (itemId) playbackUrls.delete(itemId);
+  else playbackUrls.clear();
 }

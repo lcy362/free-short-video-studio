@@ -107,13 +107,24 @@
       "videoFailed": "비디오 생성 실패",
       "pollTimeout": "폴링 시간 초과",
       "concatFailed": "연결 실패",
-      "network": "네트워크 오류, 연결 확인 후 재시도",
+      "network": "쓸 수 있는 응답이 오지 않았습니다. 네트워크, 광고 차단, 프록시를 확인하고 다시 시도하세요.",
       "invalidApiKey": "잘못된 API Key",
       "rateLimited": "API 호출 제한, 나중에 재시도",
       "aborted": "Cancelled",
       "maxConsecutiveFailures": "Too many consecutive failures",
       "submitFailed": "Submission failed",
-      "downloadFailed": "Download failed"
+      "downloadFailed": "Download failed",
+      "offline": "이 브라우저는 오프라인입니다. 연결한 뒤 다시 시도하세요.",
+      "unreachable": "Agnes API 도메인 둘 다 결과를 주지 않았습니다. 네트워크, 광고 차단, 프록시, 또는 API 일시 장애일 수 있습니다. 다른 회선을 쓰거나 차단을 끄세요.",
+      "badResponse": "API가 응답했지만 유효한 결과가 아닙니다. 나중에 다시 시도하세요.",
+      "badRequest": "업스트림이 이 매개변수를 거절했습니다. 프롬프트, 길이, 비율, 참조를 확인하세요. 같은 내용을 다시 보내도 되지 않습니다.",
+      "contentBlocked": "내용이 심사를 통과하지 못했습니다. 프롬프트나 참조 이미지를 바꿔 다시 보내세요.",
+      "payloadTooLarge": "전송 내용이 너무 큽니다. 프롬프트를 줄이거나 참조 이미지를 빼세요.",
+      "forbidden": "업스트림이 접근을 거부했습니다. 권한이나 지역 문제일 수 있습니다. 키의 사이트를 확인하거나 모델을 바꾸세요.",
+      "notFound": "업스트림이 이 주소나 작업을 찾지 못했습니다. 모델이 아직 제공되는지 확인하세요.",
+      "serverError": "업스트림 서비스가 실패했습니다. 매개변수나 키 문제가 아닙니다. 나중에 다시 시도하세요.",
+      "upstreamError": "업스트림이 거절했고 페이지는 분류하지 못했습니다. 다음 줄이 원문입니다.",
+      "noVideoId": "업스트림이 작업 번호를 주지 않았습니다. 다시 시도하세요."
     },
     "taskListTitle": "Task List",
     "newProject": "New Project",
@@ -147,7 +158,7 @@
     "clearLog": "Clear",
     "errorHint_invalidApiKey": "Please check your API Key and re-enter it above.",
     "errorHint_rateLimited": "Video submission is limited to 1 per minute. Please wait and retry.",
-    "errorHint_network": "Check your network connection. If it persists, the API service may be temporarily unavailable.",
+    "errorHint_network": "두 API 도메인 모두 쓸 수 있는 결과를 주지 않았습니다. 네트워크, 광고 차단, 프록시를 확인하세요. 이 사이트만 안 되면 이슈에 오류 코드를 적으세요.",
     "errorHint_submitFailed": "Submission failed due to rate limiting or service fluctuation. Click \"Retry Failed Scenes\" to auto-retry.",
     "errorHint_pollTimeout": "Generation timed out (>30 min). The service may be congested; try again later.",
     "errorHint_maxConsecutiveFailures": "10 consecutive poll failures. Check your connection and retry.",
@@ -194,7 +205,11 @@
       "bookmarkShortcut": "단축키: {key}",
       "bookmarkDismiss": "알겠습니다",
       "bookmarkPromptTitle": "이 프롬프트를 북마크하세요",
-      "bookmarkPromptBody": "복사한 뒤 페이지도 저장하면 다음에 바로 이 프롬프트로 생성할 수 있습니다."
+      "bookmarkPromptBody": "복사한 뒤 페이지도 저장하면 다음에 바로 이 프롬프트로 생성할 수 있습니다.",
+      "viewResult": "결과 보기",
+      "bookmarkCopy": "이 페이지 링크 복사",
+      "bookmarkCopied": "링크를 복사했습니다",
+      "bookmarkCopyHint": "주소창에 붙여넣고 {key}를 눌러 저장하세요."
     }
   },
   "demo": {
@@ -303,7 +318,7 @@
       "portraitRotationHint": "업스트림 알려진 문제: Video 2.5 Flash의 9:16 영상은 90° 회전된 상태로 재생될 수 있습니다. 다운로드 후 직접 회전하세요.",
       "modeKeyframe": "첫/마지막 프레임",
       "refImagesHint": "최대 {max}장까지. 인물·스타일·장면 요소를 유지합니다.",
-      "keyframeHint": "첫 프레임은 필수, 마지막 프레임은 선택입니다. 화면 비율은 무시되고 정사각형으로 출력됩니다.",
+      "keyframeHint": "첫 프레임은 필수, 마지막 프레임은 선택입니다. 출력 비율은 첫 프레임을 따르므로 원하는 비율의 이미지(세로 영상이면 세로 이미지)를 올려 주세요.",
       "firstFrame": "첫 프레임",
       "lastFrame": "마지막 프레임(선택)",
       "keyframeRequired": "첫/마지막 프레임 모드는 첫 프레임이 필요합니다",
@@ -320,7 +335,8 @@
       "fastRetryInterval": "라운드 간격(분)",
       "longTaskTitle": "장시간 작업 모드",
       "longTaskHint": "시도 횟수 상한 대신 누적 대기 예산(기본 60분)을 사용합니다. 렌더링·스토리보드·음성·병합 시간은 예산에 포함되지 않으며 성공하면 종료됩니다.",
-      "longTaskMinutes": "누적 대기(분)"
+      "longTaskMinutes": "누적 대기(분)",
+      "keyframeRatioHint": "첫/마지막 프레임 모드에서는 화면 비율이 첫 프레임을 따르므로 이 선택은 적용되지 않습니다. 세로 영상을 원하면 세로 첫 프레임을 올려 주세요."
     },
     "download": "다운로드",
     "downloading": "다운로드 중...",
@@ -344,9 +360,9 @@
       "timeout": "시간 초과. 짧은 프롬프트로 재시도",
       "emptyPrompt": "프롬프트 입력",
       "promptTooLong": "2000자 초과",
-      "network": "네트워크 오류",
+      "network": "쓸 수 있는 응답이 오지 않았습니다. 네트워크, 광고 차단, 프록시를 확인하고 다시 시도하세요.",
       "internal": "서버 오류",
-      "upstream": "AI 서비스 오류",
+      "upstream": "업스트림이 거절했고 페이지는 분류하지 못했습니다. 다음 줄이 원문입니다.",
       "noResult": "결과 없음. 재시도",
       "videoFailed": "업스트림에서 생성이 실패했습니다. 나중에 다시 시도하거나 다른 모델을 사용하세요.",
       "pollTimeout": "15분이 지나도 결과가 없습니다. 아래 작업 ID로 나중에 확인하세요.",
@@ -363,7 +379,16 @@
       "fastRetryExpired": "이번 라운드가 끝났습니다. 다음 라운드까지 일반 리듬으로 돌아갑니다.",
       "fastRetryChainWait": "체인 대기 · {x} 후 {round}번째 라운드 시작",
       "longTaskActive": "장시간 작업 · 대기 {waited} · 남음 {left}",
-      "longTaskExpired": "{minutes}분 대기 예산을 모두 사용했지만 대기열이 여전히 가득합니다. 나중에 작업 ID로 확인하세요."
+      "longTaskExpired": "{minutes}분 대기 예산을 모두 사용했지만 대기열이 여전히 가득합니다. 나중에 작업 ID로 확인하세요.",
+      "offline": "이 브라우저는 오프라인입니다. 연결한 뒤 다시 시도하세요.",
+      "unreachable": "Agnes API 도메인 둘 다 결과를 주지 않았습니다. 네트워크, 광고 차단, 프록시, 또는 API 일시 장애일 수 있습니다. 다른 회선을 쓰거나 차단을 끄세요.",
+      "badResponse": "API가 응답했지만 유효한 결과가 아닙니다. 나중에 다시 시도하세요.",
+      "badRequest": "업스트림이 이 매개변수를 거절했습니다. 프롬프트, 길이, 비율, 참조를 확인하세요. 같은 내용을 다시 보내도 되지 않습니다.",
+      "contentBlocked": "내용이 심사를 통과하지 못했습니다. 프롬프트나 참조 이미지를 바꿔 다시 보내세요.",
+      "payloadTooLarge": "전송 내용이 너무 큽니다. 프롬프트를 줄이거나 참조 이미지를 빼세요.",
+      "forbidden": "업스트림이 접근을 거부했습니다. 권한이나 지역 문제일 수 있습니다. 키의 사이트를 확인하거나 모델을 바꾸세요.",
+      "notFound": "업스트림이 이 주소나 작업을 찾지 못했습니다. 모델이 아직 제공되는지 확인하세요.",
+      "serverError": "업스트림 서비스가 실패했습니다. 매개변수나 키 문제가 아닙니다. 나중에 다시 시도하세요."
     },
     "githubNote": "웹 버전은 기본 텍스트→이미지 / 텍스트→비디오만 지원합니다. 전체 기능(크리에이티브 장편 비디오, 원고 비디오, AI 디지털 앵커, TTS 내레이션, 자동 자막, 재개 기능 등)은 GitHub에서 데스크톱 버전을 다운로드하세요.",
     "seoTitle": "무료 온라인 AI 비디오 생성기 | Agnes Video Generator",
@@ -525,7 +550,10 @@
     "helpLinks": {
       "queue": "대기열이 가득 찰 때",
       "key": "무료 API 키 받는 법",
-      "trouble": "다른 오류"
+      "trouble": "다른 오류",
+      "commonErrors": "이 오류의 의미",
+      "issue": "이슈 열기",
+      "issueHint": "해결되지 않으면 Agnes Video Generator 저장소에 이슈를 여세요. 오류 코드, 시각, 모델, 단편·다중 장면·이미지 중 무엇을 했는지 적고 API 키는 넣지 마세요."
     }
   }
 }

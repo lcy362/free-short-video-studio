@@ -107,13 +107,24 @@
       "videoFailed": "Tạo video thất bại",
       "pollTimeout": "Thăm dò hết thời gian",
       "concatFailed": "Ghép nối thất bại",
-      "network": "Lỗi mạng, vui lòng kiểm tra kết nối và thử lại",
+      "network": "Không nhận được phản hồi dùng được. Kiểm tra mạng, trình chặn hoặc proxy rồi thử lại.",
       "invalidApiKey": "Khóa API không hợp lệ, vui lòng kiểm tra và thử lại",
       "rateLimited": "API bị giới hạn tốc độ, vui lòng thử lại sau",
       "aborted": "Đã hủy",
       "maxConsecutiveFailures": "Quá nhiều lần thất bại liên tiếp",
       "submitFailed": "Gửi thất bại",
-      "downloadFailed": "Tải xuống thất bại"
+      "downloadFailed": "Tải xuống thất bại",
+      "offline": "Trình duyệt này đang ngoại tuyến. Kết nối rồi thử lại.",
+      "unreachable": "Cả hai tên miền API Agnes đều không trả kết quả. Có thể là mạng, trình chặn quảng cáo, proxy, hoặc API tạm thời không tới được. Đổi mạng hoặc tắt trình chặn.",
+      "badResponse": "API có trả lời nhưng nội dung không phải kết quả. Hãy thử lại sau.",
+      "badRequest": "Dịch vụ từ chối các tham số này. Kiểm tra câu lệnh, thời lượng, tỉ lệ và ảnh tham chiếu. Gửi lại đúng nội dung sẽ không thành công.",
+      "contentBlocked": "Nội dung không qua kiểm duyệt. Đổi câu lệnh hoặc ảnh tham chiếu rồi gửi lại.",
+      "payloadTooLarge": "Yêu cầu quá lớn. Rút ngắn câu lệnh hoặc bớt ảnh tham chiếu.",
+      "forbidden": "Dịch vụ từ chối truy cập. Có thể là quyền hoặc khu vực. Kiểm tra site của khóa hoặc đổi model.",
+      "notFound": "Dịch vụ không thấy địa chỉ hoặc tác vụ này. Kiểm tra model còn được cung cấp không.",
+      "serverError": "Dịch vụ bị lỗi. Không phải tham số hay khóa. Hãy thử lại sau.",
+      "upstreamError": "Dịch vụ từ chối và trang không phân loại được. Dòng tiếp theo là nguyên văn.",
+      "noVideoId": "Dịch vụ không trả số tác vụ. Hãy thử lại."
     },
     "taskListTitle": "Danh sách tác vụ",
     "newProject": "Dự án mới",
@@ -147,7 +158,7 @@
     "clearLog": "Xóa",
     "errorHint_invalidApiKey": "Vui lòng kiểm tra khóa API của bạn và nhập lại ở trên.",
     "errorHint_rateLimited": "Gửi video bị giới hạn 1 lần mỗi phút. Vui lòng đợi và thử lại.",
-    "errorHint_network": "Kiểm tra kết nối mạng của bạn. Nếu vẫn tiếp diễn, dịch vụ API có thể đang tạm ngừng.",
+    "errorHint_network": "Cả hai tên miền API đều không trả kết quả dùng được. Kiểm tra mạng, trình chặn hoặc proxy. Nếu chỉ site này lỗi, ghi mã trong issue.",
     "errorHint_submitFailed": "Gửi thất bại do giới hạn tốc độ hoặc dịch vụ dao động. Nhấn 'Thử lại các cảnh thất bại' để tự động thử lại.",
     "errorHint_pollTimeout": "Tạo video hết thời gian (>30 phút). Dịch vụ có thể đang quá tải; hãy thử lại sau.",
     "errorHint_maxConsecutiveFailures": "10 lần thăm dò thất bại liên tiếp. Kiểm tra kết nối và thử lại.",
@@ -194,7 +205,11 @@
       "bookmarkShortcut": "Phím tắt: {key}",
       "bookmarkDismiss": "Đã hiểu",
       "bookmarkPromptTitle": "Lưu prompt này lần sau dùng",
-      "bookmarkPromptBody": "Sau khi sao chép, hãy lưu trang để khi quay lại dùng ngay prompt này."
+      "bookmarkPromptBody": "Sau khi sao chép, hãy lưu trang để khi quay lại dùng ngay prompt này.",
+      "viewResult": "Xem kết quả",
+      "bookmarkCopy": "Sao chép liên kết trang này",
+      "bookmarkCopied": "Đã sao chép liên kết",
+      "bookmarkCopyHint": "Dán vào thanh địa chỉ rồi nhấn {key} để lưu."
     }
   },
   "demo": {
@@ -304,7 +319,7 @@
       "portraitRotationHint": "Lỗi đã biết phía nhà cung cấp: clip 9:16 từ Video 2.5 Flash có thể phát bị xoay 90°. Hãy xoay file sau khi tải về.",
       "modeKeyframe": "Khung đầu/cuối",
       "refImagesHint": "Tối đa {max} ảnh: nhân vật, phong cách và bối cảnh được giữ lại.",
-      "keyframeHint": "Khung đầu bắt buộc, khung cuối tùy chọn. Tỉ lệ khung hình bị bỏ qua, video ra hình vuông.",
+      "keyframeHint": "Khung đầu bắt buộc, khung cuối tùy chọn. Đầu ra theo khung đầu, nên hãy tải ảnh đúng tỉ lệ (ảnh dọc cho video dọc).",
       "firstFrame": "Khung đầu",
       "lastFrame": "Khung cuối (tùy chọn)",
       "keyframeRequired": "Chế độ khung đầu/cuối cần ít nhất khung đầu",
@@ -321,7 +336,8 @@
       "fastRetryInterval": "Khoảng nghỉ (phút)",
       "longTaskTitle": "Chế độ tác vụ dài",
       "longTaskHint": "Thay giới hạn số lần thử bằng ngân sách chờ tích lũy (mặc định 60 phút). Thời gian render, storyboard, giọng nói và ghép nối không bị trừ. Kết thúc khi thành công.",
-      "longTaskMinutes": "Ngân sách chờ (phút)"
+      "longTaskMinutes": "Ngân sách chờ (phút)",
+      "keyframeRatioHint": "Ở chế độ khung đầu/cuối, tỉ lệ khung hình theo khung đầu nên lựa chọn này không có tác dụng. Hãy tải khung đầu dọc nếu muốn video dọc."
     },
     "download": "Tải xuống",
     "downloading": "Đang tải xuống...",
@@ -345,9 +361,9 @@
       "timeout": "Tạo video hết thời gian. Thử lại hoặc rút ngắn prompt của bạn",
       "emptyPrompt": "Vui lòng nhập prompt",
       "promptTooLong": "Prompt vượt quá giới hạn 2000 ký tự",
-      "network": "Lỗi mạng. Vui lòng kiểm tra kết nối của bạn",
+      "network": "Không nhận được phản hồi dùng được. Kiểm tra mạng, trình chặn hoặc proxy rồi thử lại.",
       "internal": "Lỗi máy chủ. Vui lòng thử lại sau",
-      "upstream": "Lỗi dịch vụ AI. Vui lòng thử lại sau",
+      "upstream": "Dịch vụ từ chối và trang không phân loại được. Dòng tiếp theo là nguyên văn.",
       "noResult": "Không có kết quả nào được tạo. Vui lòng thử lại",
       "videoFailed": "Tạo video thất bại ở phía nhà cung cấp. Thử lại sau hoặc đổi mô hình.",
       "pollTimeout": "Sau 15 phút vẫn chưa có kết quả. Dùng ID tác vụ bên dưới để kiểm tra sau.",
@@ -364,7 +380,16 @@
       "fastRetryExpired": "Vòng này đã kết thúc; trở lại nhịp thường cho đến vòng tiếp theo.",
       "fastRetryChainWait": "Chuỗi · vòng {round} bắt đầu sau {x}",
       "longTaskActive": "Tác vụ dài · đã chờ {waited} · còn {left}",
-      "longTaskExpired": "Đã dùng hết ngân sách chờ {minutes} phút mà hàng đợi vẫn đầy. Kiểm tra lại sau bằng ID tác vụ."
+      "longTaskExpired": "Đã dùng hết ngân sách chờ {minutes} phút mà hàng đợi vẫn đầy. Kiểm tra lại sau bằng ID tác vụ.",
+      "offline": "Trình duyệt này đang ngoại tuyến. Kết nối rồi thử lại.",
+      "unreachable": "Cả hai tên miền API Agnes đều không trả kết quả. Có thể là mạng, trình chặn quảng cáo, proxy, hoặc API tạm thời không tới được. Đổi mạng hoặc tắt trình chặn.",
+      "badResponse": "API có trả lời nhưng nội dung không phải kết quả. Hãy thử lại sau.",
+      "badRequest": "Dịch vụ từ chối các tham số này. Kiểm tra câu lệnh, thời lượng, tỉ lệ và ảnh tham chiếu. Gửi lại đúng nội dung sẽ không thành công.",
+      "contentBlocked": "Nội dung không qua kiểm duyệt. Đổi câu lệnh hoặc ảnh tham chiếu rồi gửi lại.",
+      "payloadTooLarge": "Yêu cầu quá lớn. Rút ngắn câu lệnh hoặc bớt ảnh tham chiếu.",
+      "forbidden": "Dịch vụ từ chối truy cập. Có thể là quyền hoặc khu vực. Kiểm tra site của khóa hoặc đổi model.",
+      "notFound": "Dịch vụ không thấy địa chỉ hoặc tác vụ này. Kiểm tra model còn được cung cấp không.",
+      "serverError": "Dịch vụ bị lỗi. Không phải tham số hay khóa. Hãy thử lại sau."
     },
     "seoTitle": "Trình tạo video AI miễn phí trực tuyến | Agnes Video Generator",
     "seoDescription": "Trình tạo video và ảnh AI miễn phí ngay trên trình duyệt. Ảnh dùng agnes-image-2.5-flash. Một đoạn dùng Video 2.5 Flash (chữ, ảnh tham chiếu, khung đầu/cuối, 4–12 giây, 6 tỷ lệ). Video nhiều cảnh mở từ bản web ở tab video sáng tạo: một ý tưởng tách thành 2–5 đoạn rồi ghép trong trình duyệt. Không cài đặt, không thẻ. API key chỉ nằm trong trình duyệt.",
@@ -525,7 +550,10 @@
     "helpLinks": {
       "queue": "Khi hàng đợi đầy",
       "key": "Cách lấy API key miễn phí",
-      "trouble": "Lỗi khác"
+      "trouble": "Lỗi khác",
+      "commonErrors": "Lỗi này nghĩa là gì",
+      "issue": "Mở issue",
+      "issueHint": "Nếu vẫn không xong, hãy mở issue trên kho Agnes Video Generator. Nêu mã, thời điểm, model, và đó là một clip, phim nhiều cảnh hay ảnh. Đừng đính kèm API key."
     }
   }
 }

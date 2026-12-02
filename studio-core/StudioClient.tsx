@@ -23,6 +23,14 @@ import FFmpegLoader from './components/FFmpegLoader';
 import VideoPreview from './components/VideoPreview';
 import LogPanel from './components/LogPanel';
 import WaitingNotice from './components/WaitingNotice';
+import FastRetryControl from './components/FastRetryControl';
+import {
+  DEFAULT_FAST_RETRY_SETTINGS,
+  loadFastRetrySettings,
+  saveFastRetrySettings,
+  type FastRetrySettings,
+} from './lib/fast-retry';
+import { scrollStageIntoView } from './lib/scroll-stage';
 import { splitScenes, ChatApiError } from './lib/chat-api';
 import { VideoOrchestrator } from './lib/orchestrator';
 import { submitLimiter } from './lib/rate-limiter';
@@ -49,7 +57,9 @@ import {
   createLibraryItem,
   updateLibraryItem,
   loadLibraryItems,
+  setLibraryPlayback,
   subscribeStudioResume,
+  type LibraryStatus,
 } from './lib/library-store';
 import {
   loadFFmpeg,
@@ -165,8 +175,11 @@ export default function StudioClient({
   const [ffmpegLoaded, setFfmpegLoaded] = useState(false);
   const [finalVideoUrl, setFinalVideoUrl] = useState('');
   const [currentProjectId, setCurrentProjectId] = useState<string | null>(null);
+  const [fastSettings, setFastSettings] = useState<FastRetrySettings>(DEFAULT_FAST_RETRY_SETTINGS);
 
   const abortRef = useRef<AbortController | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const skipStageScrollRef = useRef(true);
   // 作品库记录 id：与 task-store 的断点续传数据一一对应，但只存展示元信息
   const libraryItemIdRef = useRef<string>('');
   // 供 useEffect 里的订阅回调调用最新的 handleResume（避免闭包持有旧状态）
@@ -203,6 +216,25 @@ export default function StudioClient({
     metaRef.current = { idea, sceneCount, ratio, duration, style, enableWatermark, model, phase, errorMsg, finalVideoUrl };
   }, [idea, sceneCount, ratio, duration, style, enableWatermark, model, phase, errorMsg, finalVideoUrl]);
 
+  useEffect(() => {
+    setFastSettings(loadFastRetrySettings());
+  }, []);
+
+  const handleFastSettingsChange = (next: FastRetrySettings) => {
+    setFastSettings(next);
+    saveFastRetrySettings(next);
+  };
+
+  // 进入新环节后把进度和日志拉回视口（首屏 idle 不滚）
+  useEffect(() => {
+    if (skipStageScrollRef.current) {
+      skipStageScrollRef.current = false;
+      return;
+    }
+    if (phase === 'idle') return;
+    scrollStageIntoView(stageRef.current);
+  }, [phase]);
+
   // 模型/域名选择从 localStorage 恢复（SSR 后水合，避免不一致）
   useEffect(() => {
     setModel(loadStudioModel());
@@ -233,9 +265,16 @@ export default function StudioClient({
   const persistToLibrary = (project: StudioProject) => {
     if (!libraryItemIdRef.current) return;
     const done = project.scenes.filter((s) => s.status === 'completed').length;
+    const nextStatus: LibraryStatus =
+      project.phase === 'completed' ? 'completed' : project.phase === 'error' ? 'error' : 'running';
+    // 成片已经拼过一次的作品，重新下载/重新拼接期间不能被降级回「进行中」，
+    // 否则作品库按钮会从「查看产物」退回「继续」（用户视角就是「又让我继续」）。
+    // 只有真的失败（error）才允许覆盖。
+    const existing = loadLibraryItems().find((i) => i.id === libraryItemIdRef.current);
+    const keepRendered = !!existing?.rendered && nextStatus !== 'error';
     updateLibraryItem(libraryItemIdRef.current, {
       progress: `${done}/${project.scenes.length}`,
-      status: project.phase === 'completed' ? 'completed' : project.phase === 'error' ? 'error' : 'running',
+      status: keepRendered ? 'completed' : nextStatus,
       errorCode: project.errorMsg,
     });
   };
@@ -503,7 +542,10 @@ export default function StudioClient({
       duration_s: project.duration,
       progress: `0/${project.scenes.length}`,
     }).id;
-    updateLibraryItem(libraryItemIdRef.current, { status: 'running' });
+    // 已完成的作品不能被「查看产物」降级回「进行中」，否则按钮会退回「继续」。
+    if (existing?.status !== 'completed') {
+      updateLibraryItem(libraryItemIdRef.current, { status: 'running' });
+    }
     const restored = project.scenes.map((s) => ({ ...s, videoUrl: undefined }));
     const resumeModel = project.model ?? DEFAULT_STUDIO_VIDEO_MODEL;
     setIdea(project.idea); setSceneCount(project.sceneCount); setRatio(project.ratio);
@@ -533,7 +575,10 @@ export default function StudioClient({
       });
       void startOrchestrator(restored, project.ratio, project.duration ?? 5, resumeModel);
     } else if (project.phase === 'completed') {
-      setPhase('all_videos_ready');
+      // 成片已拼过，但 ffmpeg 产出的 blob 地址随刷新失效。这里把已完成的各段
+      // 重新下载回来（不重新调用上游生成），跑完后停在「可拼接」阶段，
+      // 用户点一次拼接即可重新出片 —— 而不是被迫从头再生成一遍。
+      void startOrchestrator(restored, project.ratio, project.duration ?? 5, resumeModel);
     } else {
       setPhase(project.phase);
     }
@@ -619,7 +664,14 @@ export default function StudioClient({
           : 0,
         retry_count: userRetryRef.current,
       });
-      updateLibraryItem(libraryItemIdRef.current, { status: 'completed', progress: `${scenes.length}/${scenes.length}` });
+      updateLibraryItem(libraryItemIdRef.current, {
+        status: 'completed',
+        progress: `${scenes.length}/${scenes.length}`,
+        rendered: true,
+      });
+      // 成片是内存里的 blob URL，不能写进 localStorage；登记到会话缓存，
+      // 作品库才能给出「查看产物」并直接播放，而不是又显示「继续」。
+      setLibraryPlayback(libraryItemIdRef.current, url);
       flushPersist();
     } catch (e) {
       const msg = (e as Error).message;
@@ -658,17 +710,34 @@ export default function StudioClient({
         <p className="mt-2 text-muted text-sm">{t('subtitle')}</p>
       </div>
 
-      {/* 等待期：明确告知浏览器依赖与关闭标签页的后果，并给出自托管入口 */}
-      {(phase === 'script_generating' || phase === 'videos_generating'
-        || phase === 'ffmpeg_loading' || phase === 'concatenating') && (
-        <WaitingNotice />
-      )}
-
       {!embedded && (
         <ApiKeyPanel
           apiKey={apiKey} hasKey={hasKey} saveKey={localApiKey.saveKey} clearKey={localApiKey.clearKey}
           domain={domain} onDomainChange={handleDomainChange}
         />
+      )}
+
+      <FastRetryControl
+        settings={fastSettings}
+        onSettingsChange={handleFastSettingsChange}
+        phase="idle"
+        attempts={0}
+        remainingMs={0}
+        chainPending={false}
+        chainRemainingMs={0}
+        round={0}
+        busyWaitedMs={0}
+        longTaskRemainingMs={0}
+        onStart={() => {}}
+        onStop={() => {}}
+        disabled={false}
+      />
+
+      <div ref={stageRef} className="space-y-6 scroll-mt-24">
+      {/* 等待期：明确告知浏览器依赖与关闭标签页的后果，并给出自托管入口 */}
+      {(phase === 'script_generating' || phase === 'videos_generating'
+        || phase === 'ffmpeg_loading' || phase === 'concatenating') && (
+        <WaitingNotice />
       )}
 
       {(phase === 'idle' || phase === 'script_generating') && (
@@ -791,6 +860,7 @@ export default function StudioClient({
 
           {/* 日志面板：除 idle 外常驻展示 */}
           {phase !== 'idle' && <LogPanel />}
+      </div>
     </div>
   );
 }

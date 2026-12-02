@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { AGNES_DOMAINS, type AgnesDomainId } from './lib/api-domains';
 import { trackApiKeyGuideClick, trackApiKeySaved, trackGetKeyClick } from './lib/analytics';
@@ -66,6 +66,9 @@ export default function ApiKeyPanel({
   const [expanded, setExpanded] = useState(!hasKey);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  // 已有 Key 时再点保存，hasKey 不会变化，面板也不会收起，看起来像没点上
+  const [justSaved, setJustSaved] = useState(false);
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // 还没领到 Key 时，用户真正要做的动作是「去注册」，不是「保存」。
   // 输入框一旦有内容（已复制 Key 回来），主次立刻反转回「保存」。
   const getKeyIsPrimary = !hasKey && !inputValue.trim();
@@ -74,10 +77,21 @@ export default function ApiKeyPanel({
     setInputValue(apiKey);
   }, [apiKey]);
 
-  // 保存成功后自动收起，避免占着工作台首屏
+  // 首次保存时收起；再次保存走 acknowledgeSave（hasKey 不变，这个 effect 不会再跑）
   useEffect(() => {
     if (hasKey) setExpanded(false);
   }, [hasKey]);
+
+  useEffect(() => () => {
+    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+  }, []);
+
+  const acknowledgeSave = useCallback(() => {
+    setExpanded(false);
+    setJustSaved(true);
+    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+    savedTimerRef.current = setTimeout(() => setJustSaved(false), 2000);
+  }, []);
 
   const copyUrl = useCallback(async () => {
     try {
@@ -103,7 +117,7 @@ export default function ApiKeyPanel({
           </svg>
           <span>API Key</span>
           {hasKey ? (
-            <span className="inline-flex items-center gap-1 text-xs font-normal text-success">
+            <span className={`inline-flex items-center gap-1 text-xs font-normal text-success rounded-full transition ${justSaved ? 'bg-success/15 px-2 py-0.5' : ''}`}>
               <span className="inline-block w-2 h-2 bg-success rounded-full" aria-hidden="true" />
               {t('apiKey.saved')}
             </span>
@@ -120,6 +134,12 @@ export default function ApiKeyPanel({
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
         </svg>
       </button>
+
+      {justSaved && (
+        <p role="status" className="mt-2 text-xs text-success">
+          {t('apiKey.savedHint')}
+        </p>
+      )}
 
       <div
         id="apikey-panel-body"
@@ -189,15 +209,18 @@ export default function ApiKeyPanel({
             <button
               onClick={() => {
                 const key = inputValue.trim();
+                if (!key) return;
                 // 重复保存同一个 Key 不是新转化：历史数据里 api_key_saved 人均 2.92 次主要来自这里
-                if (!key || key === apiKey) return;
-                saveKey(key);
-                trackApiKeySaved({ source: 'manual' });
+                if (key !== apiKey) {
+                  saveKey(key);
+                  trackApiKeySaved({ source: 'manual' });
+                }
+                acknowledgeSave();
               }}
               disabled={!inputValue.trim()}
-              className={`px-4 py-2 text-sm font-medium rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed ${getKeyIsPrimary ? `order-2 ${SECONDARY_CTA}` : `order-1 ${PRIMARY_CTA}`}`}
+              className={`px-4 py-2 text-sm font-medium rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed ${justSaved ? 'order-1 bg-success/15 text-success' : getKeyIsPrimary ? `order-2 ${SECONDARY_CTA}` : `order-1 ${PRIMARY_CTA}`}`}
             >
-              {t('apiKey.save')}
+              {justSaved ? t('apiKey.saved') : t('apiKey.save')}
             </button>
             <a
               href={PLATFORM_URL}

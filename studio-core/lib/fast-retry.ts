@@ -274,6 +274,48 @@ export function decideRetry(args: {
   return { mode: 'exhausted', reason: 'exhausted' };
 }
 
+/**
+ * 收到一次忙信号后推进重试状态，并返回下一跳。
+ * 单镜（VideoPanel）与多镜每一段（submitVideoWithRetry）共用，避免两套节奏分叉。
+ *
+ * 顺序与单镜提交循环一致：先累计 busyStreak / 进行中的 fastAttempts，再决策；
+ * 新开一轮时把 fastAttempts 清零；本轮到期则进入接力等待并清掉本轮计数。
+ * 用尽时不改写 run 的窗口字段，调用方据此报终态。
+ */
+export function noteBusyAndDecide(
+  run: FastRetryRun,
+  settings: FastRetrySettings,
+  now: number = Date.now(),
+): RetryDecision {
+  run.busyStreak += 1;
+  if (run.fastStartedAt) run.fastAttempts += 1;
+
+  const decision = decideRetry({ settings, run, now });
+  if (decision.mode === 'exhausted') return decision;
+
+  if (decision.mode === 'fast') {
+    if (decision.startNow) {
+      if (decision.reason === 'chained') run.rounds += 1;
+      run.fastStartedAt = now;
+      run.fastAttempts = 0;
+      run.chainPending = false;
+      run.chainStartedAt = 0;
+    }
+  } else {
+    run.slowAttempts += 1;
+    if (decision.reason === 'expired') {
+      run.fastStartedAt = 0;
+      run.fastAttempts = 0;
+      run.chainPending = true;
+      run.chainStartedAt = now;
+      run.busyStreak = 0;
+    }
+  }
+
+  run.busyWaitedMs += decision.intervalMs;
+  return decision;
+}
+
 /** 是否到了「可手动开启快速重试」的条件 */
 export function isFastRetryAvailable(
   run: FastRetryRun,

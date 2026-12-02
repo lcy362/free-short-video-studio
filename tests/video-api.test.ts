@@ -6,8 +6,17 @@ import {
   VideoApiError,
 } from '../studio-core/lib/video-api';
 import { RETRY_BASE_DELAY, MAX_SUBMIT_RETRIES } from '../studio-core/types';
+import { SLOW_RETRY_MAX, SLOW_RETRY_INTERVAL_MS } from '../studio-core/lib/fast-retry';
+
+// 忙轨重试会真的 await sleep(30s~) ；测试里替换成立即返回，
+// 否则只能靠 advanceTimers 硬等，新节奏下必然超时。
+vi.mock('../studio-core/lib/rate-limiter', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../studio-core/lib/rate-limiter')>();
+  return { ...actual, sleep: vi.fn(async () => true) };
+});
 
 const BASE = 'https://apihub.agnes-ai.com';
+const mockedSleep = vi.mocked((await import('../studio-core/lib/rate-limiter')).sleep);
 const SUBMIT_URL = `${BASE}/v1/videos`;
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -64,30 +73,30 @@ describe('video-api submit (2.5 protocol)', () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
-  it('maps 429 to rate_limited (retryable, exhausts retries)', async () => {
+  it('429 走忙轨，慢试预算用尽后记 queue_full', async () => {
+    // 2026-11 起 429(rate_limited) 与 503/408/425 同属忙轨，
+    // 自动快速重试关闭时按 SLOW_RETRY_MAX 次慢试收口，错误码统一 queue_full。
+    localStorage.setItem('agnes_fast_retry', JSON.stringify({ auto: false }));
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse({}, 429));
-    const p = submitVideoWithRetry(baseParams());
-    const expectation = expect(p).rejects.toMatchObject({ code: 'rate_limited' });
-    for (let i = 0; i < MAX_SUBMIT_RETRIES; i++) {
-      await vi.advanceTimersByTimeAsync(RETRY_BASE_DELAY * (i + 1) + 1);
-    }
-    await expectation;
+    await expect(submitVideoWithRetry(baseParams())).rejects.toMatchObject({
+      code: 'queue_full',
+      status: 429,
+    });
+    expect(mockedSleep).toHaveBeenCalledTimes(SLOW_RETRY_MAX);
+    expect(mockedSleep).toHaveBeenNthCalledWith(1, SLOW_RETRY_INTERVAL_MS, undefined);
   });
 
-  it('wraps upstream errors with the server message (exhausts retries)', async () => {
+  it('wraps upstream errors with the server message', async () => {
     // 每次新建 Response：resp.json() 只能消费一次，复用实例会锁定 body
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+    // 500 不属于忙轨（忙轨只认 503/408/425/429），因此立即抛出、不重试。
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
       jsonResponse({ error: { message: 'boom' } }, 500),
     );
-    const p = submitVideoWithRetry(baseParams());
-    const expectation = expect(p).rejects.toMatchObject({
-      code: 'upstream_error',
+    await expect(submitVideoWithRetry(baseParams())).rejects.toMatchObject({
+      code: 'server_error',
       message: expect.stringContaining('boom'),
     });
-    for (let i = 0; i < MAX_SUBMIT_RETRIES; i++) {
-      await vi.advanceTimersByTimeAsync(RETRY_BASE_DELAY * (i + 1) + 1);
-    }
-    await expectation;
+    expect(spy).toHaveBeenCalledTimes(1);
   });
 
   it('throws no_video_id when the response has no id', async () => {
@@ -111,17 +120,14 @@ describe('video-api submit (2.5 protocol)', () => {
     expect(onAttempt).toHaveBeenCalledWith(1, RETRY_BASE_DELAY);
   });
 
-  it('gives up after MAX_SUBMIT_RETRIES attempts', async () => {
+  it('503 忙轨在慢试预算用尽后放弃', async () => {
+    localStorage.setItem('agnes_fast_retry', JSON.stringify({ auto: false }));
     const spy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(jsonResponse({}, 503));
-    const p = submitVideoWithRetry(baseParams());
-    const expectation = expect(p).rejects.toBeInstanceOf(VideoApiError);
-    for (let i = 0; i < MAX_SUBMIT_RETRIES; i++) {
-      await vi.advanceTimersByTimeAsync(RETRY_BASE_DELAY * (i + 1) + 1);
-    }
-    await expectation;
-    expect(spy).toHaveBeenCalledTimes(MAX_SUBMIT_RETRIES);
+    await expect(submitVideoWithRetry(baseParams())).rejects.toBeInstanceOf(VideoApiError);
+    // 首次提交 + SLOW_RETRY_MAX 次慢试
+    expect(spy).toHaveBeenCalledTimes(SLOW_RETRY_MAX + 1);
   });
 });
 

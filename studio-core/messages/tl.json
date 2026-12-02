@@ -107,13 +107,24 @@
       "videoFailed": "Nabigo ang video generation",
       "pollTimeout": "Nag-timeout ang polling",
       "concatFailed": "Nabigo ang concatenation",
-      "network": "Network error, mangyaring suriin ang koneksyon at subukan muli",
+      "network": "Walang magagamit na sagot. Suriin ang network, blocker, o proxy, saka subukan muli.",
       "invalidApiKey": "Invalid na API Key, mangyaring suriin at subukan muli",
       "rateLimited": "Na-rate limit ang API, mangyaring subukan muli mamaya",
       "aborted": "Kinansela",
       "maxConsecutiveFailures": "Masyadong maraming sunod-sunod na failures",
       "submitFailed": "Nabigo ang submission",
-      "downloadFailed": "Nabigo ang pag-download"
+      "downloadFailed": "Nabigo ang pag-download",
+      "offline": "Offline ang browser na ito. Kumonekta at subukan muli.",
+      "unreachable": "Walang resulta mula sa dalawang domain ng Agnes API. Maaaring network, ad blocker, proxy, o API na pansamantalang hindi maabot. Magpalit ng network o ihinto ang blocker.",
+      "badResponse": "Sumagot ang API, pero hindi resulta ang nilalaman. Subukan mamaya.",
+      "badRequest": "Tinanggihan ng serbisyo ang mga parameter na ito. Suriin ang teksto, tagal, proporsyon, at mga sanggunian. Hindi magtatagumpay ang muling pagpapadala ng pareho.",
+      "contentBlocked": "Hindi pumasa ang nilalaman. Palitan ang teksto o larawang sanggunian, saka ipadala muli.",
+      "payloadTooLarge": "Masyadong malaki ang kahilingan. Paikliin ang teksto o alisin ang mga larawang sanggunian.",
+      "forbidden": "Tinanggihan ng serbisyo ang access. Maaaring pahintulot o rehiyon. Suriin ang site ng susi o magpalit ng model.",
+      "notFound": "Hindi natagpuan ng serbisyo ang address o gawaing ito. Tingnan kung available pa ang model.",
+      "serverError": "Nabigo ang serbisyo. Hindi ito parameter o susi. Subukan mamaya.",
+      "upstreamError": "Tumanggi ang serbisyo at hindi ito nauuri ng pahina. Ang susunod na linya ang orihinal na teksto.",
+      "noVideoId": "Walang numero ng gawain na ibinalik ang serbisyo. Subukan muli."
     },
     "taskListTitle": "Listahan ng Tasks",
     "newProject": "Bagong Project",
@@ -147,7 +158,7 @@
     "clearLog": "I-clear",
     "errorHint_invalidApiKey": "Mangyaring suriin ang iyong API Key at i-enter muli ito sa itaas.",
     "errorHint_rateLimited": "Limitado sa 1 kada minuto ang video submission. Mangyaring maghintay at subukan muli.",
-    "errorHint_network": "Suriin ang iyong network connection. Kung nagpapatuloy, maaaring pansamantalang hindi available ang API service.",
+    "errorHint_network": "Walang magagamit na resulta mula sa dalawang API domain. Suriin ang network, blocker, o proxy. Kung site lang ito, isulat ang code sa issue.",
     "errorHint_submitFailed": "Nabigo ang submission dahil sa rate limiting o service fluctuation. I-click ang \"Subukan Muli ang mga Nabigong Scenes\" para sa auto-retry.",
     "errorHint_pollTimeout": "Nag-timeout ang generation (>30 min). Maaaring masikip ang service; subukan muli mamaya.",
     "errorHint_maxConsecutiveFailures": "10 sunod-sunod na poll failures. Suriin ang iyong koneksyon at subukan muli.",
@@ -194,7 +205,11 @@
       "bookmarkShortcut": "Shortcut: {key}",
       "bookmarkDismiss": "Naintindihan",
       "bookmarkPromptTitle": "I-save ang prompt na ito para sa susunod",
-      "bookmarkPromptBody": "Pagkatapos kopyahin, i-save din ang pahina para magamit agad ang prompt sa pagbalik."
+      "bookmarkPromptBody": "Pagkatapos kopyahin, i-save din ang pahina para magamit agad ang prompt sa pagbalik.",
+      "viewResult": "Tingnan ang resulta",
+      "bookmarkCopy": "Kopyahin ang link ng pahinang ito",
+      "bookmarkCopied": "Nakopya ang link",
+      "bookmarkCopyHint": "I-paste sa address bar, tapos pindutin ang {key} para i-save."
     }
   },
   "demo": {
@@ -304,7 +319,7 @@
       "portraitRotationHint": "Kilalang isyu sa upstream: ang 9:16 clips mula sa Video 2.5 Flash ay maaaring tumakbo nang nakaikot ng 90°. Iikot ang file pagkatapos i-download.",
       "modeKeyframe": "Una/huling frame",
       "refImagesHint": "Hanggang {max} larawan: pinapanatili ang karakter, estilo at elemento ng eksena.",
-      "keyframeHint": "Kailangan ang unang frame, opsyonal ang huling frame. Binabalewala ang aspect ratio, parisukat ang video.",
+      "keyframeHint": "Kailangan ang first frame, opsyonal ang last frame. Sinusunod ng output ang first frame, kaya i-upload ito sa nais na ratio (portrait para sa vertical na video).",
       "firstFrame": "Unang frame",
       "lastFrame": "Huling frame (opsyonal)",
       "keyframeRequired": "Kailangan ng unang frame sa unang/huling frame mode",
@@ -321,7 +336,8 @@
       "fastRetryInterval": "Agwat (min)",
       "longTaskTitle": "Long task mode",
       "longTaskHint": "Papalitan ang limitasyon sa bilang ng pagsubok ng cumulative na badyet sa paghihintay (60 min default). Hindi binibilang ang render, storyboard, boses at pagsasama. Nagtatapos kapag nagtagumpay.",
-      "longTaskMinutes": "Badyet sa paghihintay (min)"
+      "longTaskMinutes": "Badyet sa paghihintay (min)",
+      "keyframeRatioHint": "Sa mode na first/last frame, sinusunod ng aspect ratio ang first frame, kaya walang epekto ang pagpiling ito. Mag-upload ng portrait na first frame para sa vertical na video."
     },
     "download": "I-download",
     "downloading": "Dini-download...",
@@ -345,9 +361,9 @@
       "timeout": "Nag-timeout ang generation. Subukan muli o paikliin ang iyong prompt",
       "emptyPrompt": "Mangyaring maglagay ng prompt",
       "promptTooLong": "Lumalagpas sa 2000 character limit ang prompt",
-      "network": "Network error. Mangyaring suriin ang iyong koneksyon",
+      "network": "Walang magagamit na sagot. Suriin ang network, blocker, o proxy, saka subukan muli.",
       "internal": "Server error. Mangyaring subukan muli mamaya",
-      "upstream": "AI service error. Mangyaring subukan muli mamaya",
+      "upstream": "Tumanggi ang serbisyo at hindi ito nauuri ng pahina. Ang susunod na linya ang orihinal na teksto.",
       "noResult": "Walang resultang nabuo. Mangyaring subukan muli",
       "videoFailed": "Nabigo ang pagbuo sa upstream. Subukan muli mamaya o palitan ang modelo.",
       "pollTimeout": "Walang resulta pagkatapos ng 15 minuto. Gamitin ang task ID sa ibaba para suriin mamaya.",
@@ -364,7 +380,16 @@
       "fastRetryExpired": "Natapos ang round na ito; bumalik sa normal na bilis hanggang sa susunod na round.",
       "fastRetryChainWait": "Chain · magsisimula ang round {round} sa {x}",
       "longTaskActive": "Long task · naghintay {waited} · {left} ang natitira",
-      "longTaskExpired": "Naubos ang {minutes} minutong badyet sa paghihintay at puno pa rin ang pila. Tingnan mamaya gamit ang task ID."
+      "longTaskExpired": "Naubos ang {minutes} minutong badyet sa paghihintay at puno pa rin ang pila. Tingnan mamaya gamit ang task ID.",
+      "offline": "Offline ang browser na ito. Kumonekta at subukan muli.",
+      "unreachable": "Walang resulta mula sa dalawang domain ng Agnes API. Maaaring network, ad blocker, proxy, o API na pansamantalang hindi maabot. Magpalit ng network o ihinto ang blocker.",
+      "badResponse": "Sumagot ang API, pero hindi resulta ang nilalaman. Subukan mamaya.",
+      "badRequest": "Tinanggihan ng serbisyo ang mga parameter na ito. Suriin ang teksto, tagal, proporsyon, at mga sanggunian. Hindi magtatagumpay ang muling pagpapadala ng pareho.",
+      "contentBlocked": "Hindi pumasa ang nilalaman. Palitan ang teksto o larawang sanggunian, saka ipadala muli.",
+      "payloadTooLarge": "Masyadong malaki ang kahilingan. Paikliin ang teksto o alisin ang mga larawang sanggunian.",
+      "forbidden": "Tinanggihan ng serbisyo ang access. Maaaring pahintulot o rehiyon. Suriin ang site ng susi o magpalit ng model.",
+      "notFound": "Hindi natagpuan ng serbisyo ang address o gawaing ito. Tingnan kung available pa ang model.",
+      "serverError": "Nabigo ang serbisyo. Hindi ito parameter o susi. Subukan mamaya."
     },
     "seoTitle": "Libreng AI Video Generator Online | Agnes Video Generator",
     "seoDescription": "Libreng AI video at image generator sa browser. Images: agnes-image-2.5-flash. Isang clip: Video 2.5 Flash (teksto, reference images, unang/huling frame, 4–12 segundo, anim na ratio). Ang multi-scene short ay bumubukas mula sa web studio sa creative-video tab: isang ideya ay nagiging 2–5 clip at pinagdudugtong sa browser. Walang install at walang card. Ang API key ay nananatili sa browser.",
@@ -525,7 +550,10 @@
     "helpLinks": {
       "queue": "Kapag puno ang pila",
       "key": "Paano kumuha ng libreng API key",
-      "trouble": "Iba pang error"
+      "trouble": "Iba pang error",
+      "commonErrors": "Kahulugan ng error na ito",
+      "issue": "Magbukas ng issue",
+      "issueHint": "Kung hindi pa naaayos, magbukas ng issue sa repository ng Agnes Video Generator. Ilagay ang code, oras, model, at kung isang clip, pelikulang maraming eksena, o larawan. Huwag ilakip ang API key."
     }
   }
 }

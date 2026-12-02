@@ -1,10 +1,9 @@
 // Agnes Video API 封装（前端直连）
 // 用于逐场景文生视频，复用 demo 的提交+轮询逻辑，并增加与原项目一致的重试策略。
 //
-// 重试策略（对齐 agnes-video-generator/core/api/agnes_video.py）：
-//   - 提交：max_retries=5，线性退避 delay = 30 * (attempt + 1)（30/60/90/120/150s）
-//     可重试：429 / 5xx / 网络错误 / 超时
-//     不可重试：401（Key 无效）/ 400 / 4xx
+// 重试策略：
+//   - 提交：与单镜同一套忙轨（fast-retry）。503/408/425/429 继续打；
+//     401、参数错误、5xx（非队列）、网络失败立即抛出。
 //   - 轮询：连续失败 10 次才放弃，单次失败继续重试（间隔 POLL_INTERVAL）
 //
 // ⚠️ CORS 说明：
@@ -13,10 +12,20 @@
 //   <video> + captureStream + MediaRecorder 录制为 blob（不受 CORS 限制）。
 
 import type { StudioRatio } from '../types';
-import { MAX_SUBMIT_RETRIES, RETRY_BASE_DELAY } from '../types';
 import { DEFAULT_STUDIO_VIDEO_MODEL, type StudioVideoModelId } from './video-models';
 import { fetchWithDomainFailback } from './api-domains';
 import { sleep } from './rate-limiter';
+import {
+  EMPTY_FAST_RETRY_RUN,
+  loadFastRetrySettings,
+  noteBusyAndDecide,
+  type FastRetryRun,
+} from './fast-retry';
+import {
+  browserOnline,
+  classifySubmitStatus,
+  classifyTransportFailure,
+} from './submit-errors';
 
 const VIDEO_SUBMIT_PATH = '/v1/videos';
 const VIDEO_STATUS_PATH = '/agnesapi';
@@ -34,17 +43,9 @@ export class VideoApiError extends Error {
   }
 }
 
-/** 判断错误是否可重试（对齐原项目） */
-function isRetryableError(e: unknown): boolean {
-  if (e instanceof VideoApiError) {
-    if (e.code === 'invalid_api_key') return false;
-    if (e.code === 'rate_limited') return true;
-    if (e.code === 'network' || e.code === 'timeout') return true;
-    if (e.status >= 500) return true;
-    if (e.status === 429) return true;
-    return false;
-  }
-  return true;
+/** 与单镜忙轨一致：503/408/425（queue_full）和 429（rate_limited）才继续打 */
+function isBusyRailError(e: unknown): e is VideoApiError {
+  return e instanceof VideoApiError && (e.code === 'queue_full' || e.code === 'rate_limited');
 }
 
 /** 单次提交视频生成任务（不含重试） */
@@ -58,6 +59,7 @@ async function submitOnce(
 ): Promise<{ videoId: string }> {
   // ── 2.5 系列协议：mode / seconds / size / aspect_ratio ──
   // 固定 720P；不传 width/height/num_frames（旧版 v2.0 参数会返回 400 forbidden field）
+  // 多镜成片恒为 mode=text，keyframe 的 aspect_ratio 约束见 VideoPanel.buildSubmitPayload。
   const body: Record<string, unknown> = {
     model,
     prompt: prompt.trim(),
@@ -82,29 +84,23 @@ async function submitOnce(
       base,
     );
   } catch {
-    throw new VideoApiError('network', 'Network error, please check your connection');
+    const code = classifyTransportFailure(browserOnline());
+    throw new VideoApiError(code, code);
   }
 
-  if (resp.status === 401) {
-    throw new VideoApiError('invalid_api_key', 'Invalid API Key', 401);
+  let data: any;
+  try {
+    data = await resp.json();
+  } catch {
+    if (resp.ok) throw new VideoApiError('bad_response', 'Response was not JSON', resp.status);
+    const failure = classifySubmitStatus(resp.status, {});
+    throw new VideoApiError(failure.code, failure.detail || `HTTP ${resp.status}`, resp.status);
   }
-  if (resp.status === 429) {
-    throw new VideoApiError('rate_limited', 'API rate limited, please retry later', 429);
-  }
-  // Busy rail: upstream free-queue saturation (503 video_queue_full) / request timeout.
-  // Kept as its own code instead of `upstream_error`, otherwise the dominant failure
-  // class gets collapsed into `submitFailed` and becomes invisible in analytics
-  // (2026-11-25 review: 503s were the single biggest real failure class).
-  if (resp.status === 503 || resp.status === 408 || resp.status === 425) {
-    throw new VideoApiError('queue_full', `HTTP ${resp.status}`, resp.status);
-  }
+
   if (!resp.ok) {
-    const data = await resp.json().catch(() => ({}));
-    const errMsg = data?.error?.message || data?.error || `HTTP ${resp.status}`;
-    throw new VideoApiError('upstream_error', String(errMsg).slice(0, 300), resp.status);
+    const failure = classifySubmitStatus(resp.status, data);
+    throw new VideoApiError(failure.code, failure.detail || `HTTP ${resp.status}`, resp.status);
   }
-
-  const data = await resp.json();
   const videoId = data?.video_id || data?.task_id || data?.id;
   if (!videoId) {
     throw new VideoApiError('no_video_id', 'No video_id returned', resp.status);
@@ -126,8 +122,9 @@ export interface SubmitVideoParams {
 }
 
 /**
- * 提交视频生成任务（含重试）。
- * 线性退避：delay = RETRY_BASE_DELAY * (attempt + 1)，最多 MAX_SUBMIT_RETRIES 次。
+ * 提交视频生成任务（含重试）。节奏与单镜 VideoPanel 的忙轨相同：
+ * 读本地快速重试设置，队列满 / 限速交给 noteBusyAndDecide。
+ * 必须串行——下一次提交要等本轮间隔睡完，因此用递归而不是 for + await。
  */
 export async function submitVideoWithRetry(
   params: SubmitVideoParams,
@@ -135,26 +132,28 @@ export async function submitVideoWithRetry(
   const {
     apiKey, prompt, ratio, duration, model, base, onAttempt, signal,
   } = params;
+  const run: FastRetryRun = { ...EMPTY_FAST_RETRY_RUN };
+  let retries = 0;
 
-  /**
-   * 第 attempt 次尝试（0 起）。必须串行——下一次提交要等本轮退避睡完，
-   * 因此用递归而不是 for + await（Sonar S9382「循环内 await 可并行」在此不适用）。
-   */
-  const attemptOnce = async (attempt: number): Promise<{ videoId: string }> => {
+  const attemptOnce = async (): Promise<{ videoId: string }> => {
     if (signal?.aborted) throw new VideoApiError('aborted', 'Cancelled');
     try {
       return await submitOnce(apiKey, prompt, ratio, duration, model, base);
     } catch (e) {
-      if (!isRetryableError(e) || attempt === MAX_SUBMIT_RETRIES - 1) throw e;
-      const delay = RETRY_BASE_DELAY * (attempt + 1);
-      onAttempt?.(attempt + 1, delay);
-      const ok = await sleep(delay, signal);
+      if (!isBusyRailError(e)) throw e;
+      const decision = noteBusyAndDecide(run, loadFastRetrySettings());
+      if (decision.mode === 'exhausted') {
+        throw new VideoApiError('queue_full', e.message, e.status);
+      }
+      retries += 1;
+      onAttempt?.(retries, decision.intervalMs);
+      const ok = await sleep(decision.intervalMs, signal);
       if (!ok) throw new VideoApiError('aborted', 'Cancelled');
-      return attemptOnce(attempt + 1);
+      return attemptOnce();
     }
   };
 
-  return attemptOnce(0);
+  return attemptOnce();
 }
 
 /** 保留无重试版本以兼容旧调用 */
@@ -180,14 +179,20 @@ export async function checkVideoStatus(
       base,
     );
   } catch {
-    throw new VideoApiError('network', 'Network error, please check your connection');
+    const code = classifyTransportFailure(browserOnline());
+    throw new VideoApiError(code, code);
   }
 
   if (!resp.ok) {
     throw new VideoApiError('poll_error', `HTTP ${resp.status}`, resp.status);
   }
 
-  const data = await resp.json();
+  let data: any;
+  try {
+    data = await resp.json();
+  } catch {
+    throw new VideoApiError('bad_response', 'Response was not JSON', resp.status);
+  }
   const apiStatus = (data?.status || 'pending').toLowerCase();
   const apiProgress = data?.progress ?? 0;
 

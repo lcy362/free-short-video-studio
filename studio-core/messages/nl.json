@@ -107,13 +107,24 @@
       "videoFailed": "Videogeneratie mislukt",
       "pollTimeout": "Polling time-out",
       "concatFailed": "Samenvoegen mislukt",
-      "network": "Netwerkfout, controleer verbinding",
+      "network": "Er kwam geen bruikbaar antwoord. Controleer netwerk, adblocker of proxy en probeer opnieuw.",
       "invalidApiKey": "Ongeldige API Key",
       "rateLimited": "API-limiet, probeer later",
       "aborted": "Cancelled",
       "maxConsecutiveFailures": "Too many consecutive failures",
       "submitFailed": "Submission failed",
-      "downloadFailed": "Download failed"
+      "downloadFailed": "Download failed",
+      "offline": "Deze browser is offline. Maak verbinding en probeer opnieuw.",
+      "unreachable": "Beide Agnes-API-domeinen gaven geen resultaat. Dat kan het netwerk, een adblocker, een proxy of een tijdelijk onbereikbare API zijn. Wissel van netwerk of pauzeer de blocker.",
+      "badResponse": "De API antwoordde, maar de inhoud is geen resultaat. Probeer het later opnieuw.",
+      "badRequest": "De dienst wees deze parameters af. Controleer tekst, duur, verhouding en referenties. Hetzelfde verzoek opnieuw sturen helpt niet.",
+      "contentBlocked": "De inhoud is niet goedgekeurd. Pas tekst of referentiebeeld aan en stuur opnieuw.",
+      "payloadTooLarge": "Het verzoek is te groot. Kort de tekst in of haal referentiebeelden weg.",
+      "forbidden": "De dienst weigerde toegang. Het kunnen rechten of regio zijn. Controleer de site van de sleutel of wissel van model.",
+      "notFound": "De dienst vond dit adres of deze taak niet. Controleer of het model nog wordt aangeboden.",
+      "serverError": "De dienst is mislukt. Het zijn niet de parameters en niet de sleutel. Probeer het later opnieuw.",
+      "upstreamError": "De dienst wees af en de pagina kon het niet indelen. De volgende regel is de originele tekst.",
+      "noVideoId": "De dienst gaf geen taaknummer terug. Probeer opnieuw."
     },
     "taskListTitle": "Task List",
     "newProject": "New Project",
@@ -147,7 +158,7 @@
     "clearLog": "Clear",
     "errorHint_invalidApiKey": "Please check your API Key and re-enter it above.",
     "errorHint_rateLimited": "Video submission is limited to 1 per minute. Please wait and retry.",
-    "errorHint_network": "Check your network connection. If it persists, the API service may be temporarily unavailable.",
+    "errorHint_network": "Beide API-domeinen gaven geen bruikbaar resultaat. Controleer netwerk, adblocker of proxy. Werkt alleen deze site niet, noem dan de code in het issue.",
     "errorHint_submitFailed": "Submission failed due to rate limiting or service fluctuation. Click \"Retry Failed Scenes\" to auto-retry.",
     "errorHint_pollTimeout": "Generation timed out (>30 min). The service may be congested; try again later.",
     "errorHint_maxConsecutiveFailures": "10 consecutive poll failures. Check your connection and retry.",
@@ -194,7 +205,11 @@
       "bookmarkShortcut": "Sneltoets: {key}",
       "bookmarkDismiss": "Begrepen",
       "bookmarkPromptTitle": "Bewaar deze prompt voor later",
-      "bookmarkPromptBody": "Bewaar de pagina na het kopiëren, zodat je de prompt bij je volgende bezoek meteen kunt gebruiken."
+      "bookmarkPromptBody": "Bewaar de pagina na het kopiëren, zodat je de prompt bij je volgende bezoek meteen kunt gebruiken.",
+      "viewResult": "Resultaat bekijken",
+      "bookmarkCopy": "Link naar deze pagina kopiëren",
+      "bookmarkCopied": "Link gekopieerd",
+      "bookmarkCopyHint": "Plak het in de adresbalk en druk op {key} om op te slaan."
     }
   },
   "demo": {
@@ -304,7 +319,7 @@
       "portraitRotationHint": "Bekend probleem bij de aanbieder: 9:16-clips van Video 2.5 Flash kunnen 90° gedraaid worden afgespeeld. Draai het bestand na het downloaden.",
       "modeKeyframe": "Eerste/laatste frame",
       "refImagesHint": "Tot {max} afbeeldingen: personages, stijl en scène-elementen blijven behouden.",
-      "keyframeHint": "Eerste frame verplicht, laatste optioneel. De beeldverhouding wordt genegeerd; video is vierkant.",
+      "keyframeHint": "Het eerste frame is verplicht, het laatste optioneel. De uitvoer volgt het eerste frame, dus upload het in de gewenste verhouding (staand voor verticale video).",
       "firstFrame": "Eerste frame",
       "lastFrame": "Laatste frame (optioneel)",
       "keyframeRequired": "Modus eerste/laatste frame vereist minstens het eerste frame",
@@ -321,7 +336,8 @@
       "fastRetryInterval": "Pauze (min)",
       "longTaskTitle": "Langetakenmodus",
       "longTaskHint": "Vervangt de pogingslimiet door een cumulatief wachtbudget (standaard 60 min). Rendertijd, storyboard, stem en montage tellen niet mee. Stopt bij succes.",
-      "longTaskMinutes": "Wachtbudget (min)"
+      "longTaskMinutes": "Wachtbudget (min)",
+      "keyframeRatioHint": "In de modus eerste/laatste frame volgt de beeldverhouding het eerste frame; deze keuze heeft geen effect. Upload een staand eerste frame voor verticale video."
     },
     "download": "Downloaden",
     "downloading": "Downloaden...",
@@ -345,9 +361,9 @@
       "timeout": "Generatie time-out",
       "emptyPrompt": "Voer een prompt in",
       "promptTooLong": "Prompt overschrijdt 2000 tekens",
-      "network": "Netwerkfout",
+      "network": "Er kwam geen bruikbaar antwoord. Controleer netwerk, adblocker of proxy en probeer opnieuw.",
       "internal": "Serverfout",
-      "upstream": "AI-servicefout",
+      "upstream": "De dienst wees af en de pagina kon het niet indelen. De volgende regel is de originele tekst.",
       "noResult": "Geen resultaat",
       "videoFailed": "Generatie mislukt bij de aanbieder. Probeer het later opnieuw of wissel van model.",
       "pollTimeout": "Na 15 minuten geen resultaat. Controleer later met de taak-ID hieronder.",
@@ -364,7 +380,16 @@
       "fastRetryExpired": "Deze ronde is klaar; terug naar het normale tempo tot de volgende ronde.",
       "fastRetryChainWait": "Keten · ronde {round} start over {x}",
       "longTaskActive": "Lange taak · gewacht {waited} · {left} over",
-      "longTaskExpired": "Wachtbudget van {minutes} minuten verbruikt en de wachtrij is nog vol. Controleer later met de taak-ID."
+      "longTaskExpired": "Wachtbudget van {minutes} minuten verbruikt en de wachtrij is nog vol. Controleer later met de taak-ID.",
+      "offline": "Deze browser is offline. Maak verbinding en probeer opnieuw.",
+      "unreachable": "Beide Agnes-API-domeinen gaven geen resultaat. Dat kan het netwerk, een adblocker, een proxy of een tijdelijk onbereikbare API zijn. Wissel van netwerk of pauzeer de blocker.",
+      "badResponse": "De API antwoordde, maar de inhoud is geen resultaat. Probeer het later opnieuw.",
+      "badRequest": "De dienst wees deze parameters af. Controleer tekst, duur, verhouding en referenties. Hetzelfde verzoek opnieuw sturen helpt niet.",
+      "contentBlocked": "De inhoud is niet goedgekeurd. Pas tekst of referentiebeeld aan en stuur opnieuw.",
+      "payloadTooLarge": "Het verzoek is te groot. Kort de tekst in of haal referentiebeelden weg.",
+      "forbidden": "De dienst weigerde toegang. Het kunnen rechten of regio zijn. Controleer de site van de sleutel of wissel van model.",
+      "notFound": "De dienst vond dit adres of deze taak niet. Controleer of het model nog wordt aangeboden.",
+      "serverError": "De dienst is mislukt. Het zijn niet de parameters en niet de sleutel. Probeer het later opnieuw."
     },
     "seoTitle": "Gratis online AI-videogenerator | Agnes Video Generator",
     "seoDescription": "Gratis AI-video- en beeldgenerator in de browser. Beelden: agnes-image-2.5-flash. Eén clip: Video 2.5 Flash (tekst, referentiebeelden, eerste/laatste frame, 4–12 s, zes verhoudingen). Meerdere scènes openen via de webstudio op het tabblad creatieve video: één idee wordt 2–5 clips en in de browser aan elkaar gezet. Geen installatie, geen kaart. De API-sleutel blijft in de browser.",
@@ -525,7 +550,10 @@
     "helpLinks": {
       "queue": "Als de wachtrij vol is",
       "key": "Een gratis API-sleutel halen",
-      "trouble": "Andere fouten"
+      "trouble": "Andere fouten",
+      "commonErrors": "Wat deze fout betekent",
+      "issue": "Issue openen",
+      "issueHint": "Helpt dat niet, open dan een issue in de repository Agnes Video Generator. Noem code, tijdstip, model en of het een enkele clip, een film met meerdere scènes of een afbeelding was. Geen API-sleutel toevoegen."
     }
   }
 }

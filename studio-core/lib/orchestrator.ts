@@ -2,7 +2,7 @@
 // 实现「受限速的并行提交 + 并行轮询」编排，逻辑对齐原项目 agnes-video-generator：
 //   - 提交：受 submitLimiter 约束（视频提交接口现限速 1 次/分钟），多场景提交串行排队；
 //     但每个场景提交成功后立即启动独立轮询，轮询彼此并行。
-//   - 重试：提交失败按线性退避重试（submitVideoWithRetry）；轮询单次失败计数，连续
+//   - 重试：提交遇队列满/限速时与单镜同一套快重试（submitVideoWithRetry）；轮询单次失败计数，连续
 //     MAX_CONSECUTIVE_FAILURES 次才放弃。
 //   - 续传：已有 videoId 的场景跳过提交直接轮询；已 completed 但 blob 失效的依据
 //     remoteVideoUrl 重新下载。
@@ -43,6 +43,15 @@ export type SceneErrorCode =
   | 'invalidApiKey'
   | 'rateLimited'
   | 'network'
+  | 'offline'
+  | 'unreachable'
+  | 'bad_response'
+  | 'bad_request'
+  | 'content_blocked'
+  | 'payload_too_large'
+  | 'forbidden'
+  | 'not_found'
+  | 'server_error'
   // Telemetry fidelity (2026-11-25): do not collapse upstream busy-rail / unknown
   // upstream errors / missing video_id into `submitFailed`, otherwise the dominant
   // failure class (503 queue saturation) is invisible in GA.
@@ -413,12 +422,19 @@ export class VideoOrchestrator {
         case 'rate_limited':
           return 'rateLimited';
         case 'network':
-          return 'network';
+        case 'offline':
+        case 'unreachable':
+        case 'bad_response':
+        case 'bad_request':
+        case 'content_blocked':
+        case 'payload_too_large':
+        case 'forbidden':
+        case 'not_found':
+        case 'server_error':
         case 'queue_full':
-          return 'queue_full';
         case 'no_video_id':
-          return 'no_video_id';
         case 'upstream_error':
+          return e.code as SceneErrorCode;
         default:
           return 'upstream_error';
       }

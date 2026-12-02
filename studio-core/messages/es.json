@@ -107,13 +107,24 @@
       "videoFailed": "Generación de video falló",
       "pollTimeout": "Tiempo de polling agotado",
       "concatFailed": "Concatenación falló",
-      "network": "Error de red, verifique conexión",
+      "network": "No llegó una respuesta usable. Revisa la red, el bloqueador o el proxy y vuelve a intentarlo.",
       "invalidApiKey": "API Key inválida",
       "rateLimited": "Límite de API, reintente más tarde",
       "aborted": "Cancelled",
       "maxConsecutiveFailures": "Too many consecutive failures",
       "submitFailed": "Submission failed",
-      "downloadFailed": "Download failed"
+      "downloadFailed": "Download failed",
+      "offline": "Este navegador está sin conexión. Conéctate y vuelve a intentarlo.",
+      "unreachable": "Los dos dominios de la API de Agnes no devolvieron resultado. Puede ser la red, un bloqueador, un proxy o una API temporalmente inaccesible. Cambia de red o pausa el bloqueador.",
+      "badResponse": "La API respondió, pero el contenido no es un resultado. Prueba más tarde.",
+      "badRequest": "El servicio rechazó estos parámetros. Revisa el texto, la duración, la proporción y las referencias. Reenviar lo mismo no va a funcionar.",
+      "contentBlocked": "El contenido no pasó la revisión. Cambia el texto o la imagen de referencia y envía de nuevo.",
+      "payloadTooLarge": "La solicitud es demasiado grande. Acorta el texto o quita imágenes de referencia.",
+      "forbidden": "El servicio denegó el acceso. Puede ser un permiso o la región. Comprueba el sitio de la clave o cambia de modelo.",
+      "notFound": "El servicio no encontró esta dirección o esta tarea. Comprueba si el modelo sigue disponible.",
+      "serverError": "El servicio falló. No son los parámetros ni la clave. Prueba más tarde.",
+      "upstreamError": "El servicio rechazó la solicitud y la página no pudo clasificarla. La línea siguiente es el texto original.",
+      "noVideoId": "El servicio no devolvió un número de tarea. Vuelve a intentarlo."
     },
     "taskListTitle": "Task List",
     "newProject": "New Project",
@@ -147,7 +158,7 @@
     "clearLog": "Clear",
     "errorHint_invalidApiKey": "Please check your API Key and re-enter it above.",
     "errorHint_rateLimited": "Video submission is limited to 1 per minute. Please wait and retry.",
-    "errorHint_network": "Check your network connection. If it persists, the API service may be temporarily unavailable.",
+    "errorHint_network": "Los dos dominios de la API no devolvieron un resultado usable. Revisa la red, el bloqueador o el proxy. Si solo falla este sitio, indica el código en el issue.",
     "errorHint_submitFailed": "Submission failed due to rate limiting or service fluctuation. Click \"Retry Failed Scenes\" to auto-retry.",
     "errorHint_pollTimeout": "Generation timed out (>30 min). The service may be congested; try again later.",
     "errorHint_maxConsecutiveFailures": "10 consecutive poll failures. Check your connection and retry.",
@@ -194,7 +205,11 @@
       "bookmarkShortcut": "Atajo: {key}",
       "bookmarkDismiss": "Entendido",
       "bookmarkPromptTitle": "Guarda este prompt para la próxima",
-      "bookmarkPromptBody": "Después de copiar, guarda la página para reutilizar el prompt apenas vuelvas."
+      "bookmarkPromptBody": "Después de copiar, guarda la página para reutilizar el prompt apenas vuelvas.",
+      "viewResult": "Ver resultado",
+      "bookmarkCopy": "Copiar el enlace de esta página",
+      "bookmarkCopied": "Enlace copiado",
+      "bookmarkCopyHint": "Pégalo en la barra de direcciones y pulsa {key} para guardarlo."
     }
   },
   "demo": {
@@ -304,7 +319,7 @@
       "portraitRotationHint": "Problema conocido del proveedor: los clips 9:16 de Video 2.5 Flash pueden reproducirse girados 90°. Gira el archivo tras descargarlo.",
       "modeKeyframe": "Primer/último fotograma",
       "refImagesHint": "Hasta {max} imágenes: se conservan personajes, estilo y elementos de la escena.",
-      "keyframeHint": "El primer fotograma es obligatorio, el último opcional. Se ignora la proporción y el vídeo sale cuadrado.",
+      "keyframeHint": "El primer fotograma es obligatorio, el último opcional. La salida sigue al primer fotograma, así que súbelo con la proporción deseada (vertical para vídeo vertical).",
       "firstFrame": "Primer fotograma",
       "lastFrame": "Último fotograma (opcional)",
       "keyframeRequired": "El modo primer/último fotograma requiere al menos el primero",
@@ -321,7 +336,8 @@
       "fastRetryInterval": "Pausa (min)",
       "longTaskTitle": "Modo de tarea larga",
       "longTaskHint": "Sustituye el límite de intentos por un presupuesto de espera acumulado (60 min por defecto). El renderizado, el guion gráfico, la voz y el montaje no se descuentan. Termina al tener éxito.",
-      "longTaskMinutes": "Presupuesto de espera (min)"
+      "longTaskMinutes": "Presupuesto de espera (min)",
+      "keyframeRatioHint": "En el modo primer/último fotograma, la proporción sigue al primer fotograma, así que esta selección no surte efecto. Sube un primer fotograma vertical para vídeo vertical."
     },
     "download": "Descargar",
     "downloading": "Descargando...",
@@ -345,9 +361,9 @@
       "timeout": "Tiempo de espera agotado",
       "emptyPrompt": "Ingresa un prompt",
       "promptTooLong": "El prompt excede 2000 caracteres",
-      "network": "Error de red",
+      "network": "No llegó una respuesta usable. Revisa la red, el bloqueador o el proxy y vuelve a intentarlo.",
       "internal": "Error del servidor",
-      "upstream": "Error del servicio IA",
+      "upstream": "El servicio rechazó la solicitud y la página no pudo clasificarla. La línea siguiente es el texto original.",
       "noResult": "Sin resultado",
       "videoFailed": "La generación falló en el proveedor. Reintenta más tarde o cambia de modelo.",
       "pollTimeout": "Sin resultado tras 15 minutos. Compruébalo más tarde con el ID de tarea de abajo.",
@@ -364,7 +380,16 @@
       "fastRetryExpired": "Esta ronda terminó; vuelta al ritmo normal hasta la siguiente.",
       "fastRetryChainWait": "Encadenado · la ronda {round} empieza en {x}",
       "longTaskActive": "Tarea larga · esperado {waited} · quedan {left}",
-      "longTaskExpired": "Presupuesto de espera de {minutes} minutos agotado y la cola sigue llena. Consúltalo más tarde con el ID de tarea."
+      "longTaskExpired": "Presupuesto de espera de {minutes} minutos agotado y la cola sigue llena. Consúltalo más tarde con el ID de tarea.",
+      "offline": "Este navegador está sin conexión. Conéctate y vuelve a intentarlo.",
+      "unreachable": "Los dos dominios de la API de Agnes no devolvieron resultado. Puede ser la red, un bloqueador, un proxy o una API temporalmente inaccesible. Cambia de red o pausa el bloqueador.",
+      "badResponse": "La API respondió, pero el contenido no es un resultado. Prueba más tarde.",
+      "badRequest": "El servicio rechazó estos parámetros. Revisa el texto, la duración, la proporción y las referencias. Reenviar lo mismo no va a funcionar.",
+      "contentBlocked": "El contenido no pasó la revisión. Cambia el texto o la imagen de referencia y envía de nuevo.",
+      "payloadTooLarge": "La solicitud es demasiado grande. Acorta el texto o quita imágenes de referencia.",
+      "forbidden": "El servicio denegó el acceso. Puede ser un permiso o la región. Comprueba el sitio de la clave o cambia de modelo.",
+      "notFound": "El servicio no encontró esta dirección o esta tarea. Comprueba si el modelo sigue disponible.",
+      "serverError": "El servicio falló. No son los parámetros ni la clave. Prueba más tarde."
     },
     "seoTitle": "Generador de videos IA gratis en línea | Agnes Video Generator",
     "seoDescription": "Generador gratuito de vídeo e imagen con IA en el navegador. Imágenes: agnes-image-2.5-flash. Un clip: Video 2.5 Flash (texto, imágenes de referencia, primer/último fotograma, 4–12 s, seis relaciones). Los cortos de varias escenas se abren desde el estudio web en la pestaña de vídeo creativo: una idea se divide en 2–5 clips y se une en el navegador. Sin instalación ni tarjeta. La clave API se queda en el navegador.",
@@ -525,7 +550,10 @@
     "helpLinks": {
       "queue": "Qué hacer si la cola está llena",
       "key": "Cómo conseguir una clave API gratuita",
-      "trouble": "Otros errores"
+      "trouble": "Otros errores",
+      "commonErrors": "Qué significa este error",
+      "issue": "Abrir un issue",
+      "issueHint": "Si no se resuelve, abre un issue en el repositorio Agnes Video Generator. Indica el código, la hora, el modelo y si era un clip, una pieza de varias escenas o una imagen. No adjuntes la clave API."
     }
   }
 }

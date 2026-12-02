@@ -2,6 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import type { StudioPhase, Scene } from '../types';
+import { studioErrorKey } from '../lib/submit-errors';
+import DemoErrorLinks from './DemoErrorLinks';
 
 interface Props {
   readonly scenes: Scene[];
@@ -25,18 +27,23 @@ const ERROR_CODES = [
   'invalidApiKey',
   'rateLimited',
   'network',
-  // 更精确的采集码(orchestrator 2026-11-25 起不再塌缩成 submitFailed)。
-  // 用户可读提示复用 submitFailed 的一句话「稍后重试」,不新增 22 语言键。
+  'offline',
+  'unreachable',
+  'bad_response',
+  'bad_request',
+  'content_blocked',
+  'payload_too_large',
+  'forbidden',
+  'not_found',
+  'server_error',
   'queue_full',
   'upstream_error',
   'no_video_id',
 ] as const;
 
-/** 采集用精确码 → 展示用的已有文案码(shared copy, no new i18n keys). */
+/** 采集码 → studio.errors 的键。queue_full 仍用「提交失败」那句，详细说明在常见报错页。 */
 const ERROR_LABEL_ALIAS: Record<string, string> = {
   queue_full: 'submitFailed',
-  upstream_error: 'submitFailed',
-  no_video_id: 'submitFailed',
 };
 
 export default function SceneList({
@@ -180,7 +187,8 @@ function SceneCard({ scene }: Readonly<{ scene: Scene }>) {
       return t('retryingHint', { n, s });
     }
     if ((ERROR_CODES as readonly string[]).includes(scene.error)) {
-      return t(`errors.${ERROR_LABEL_ALIAS[scene.error] ?? scene.error}`);
+      const key = ERROR_LABEL_ALIAS[scene.error] ?? studioErrorKey(scene.error) ?? scene.error;
+      return t(`errors.${key}`);
     }
     return scene.error;
   };
@@ -222,13 +230,18 @@ function SceneCard({ scene }: Readonly<{ scene: Scene }>) {
           )}
 
           {errText && (
-            <p className="text-xs text-danger/70 mt-1 break-all font-mono">{errText}</p>
+            <div className="mt-1">
+              <p className="text-xs text-danger/80 leading-relaxed">{errText}</p>
+              {scene.status === 'error' && <DemoErrorLinks code={scene.error ?? ''} />}
+            </div>
           )}
           {scene.videoUrl && scene.status === 'completed' && (
+            // 不能用 w-full + max-h：竖屏会被拉满宽度再裁高度，Chrome 只留下半截
             <video
               src={scene.videoUrl}
               controls
-              className="mt-2 w-full rounded-lg max-h-40"
+              playsInline
+              className="mt-2 h-auto max-h-72 w-auto max-w-full rounded-lg object-contain bg-paper"
               preload="metadata"
             />
           )}

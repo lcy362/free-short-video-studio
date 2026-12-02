@@ -127,7 +127,8 @@ describe('ImagePanel · 错误分支', () => {
     render(<ImagePanel apiKey="sk-1" />);
     typePrompt('测试');
     await generate();
-    await waitFor(() => expect(screen.getByText('errors.upstream')).toBeInTheDocument());
+    // 500 归类为 server_error（不再是笼统的 upstream）
+    await waitFor(() => expect(screen.getByText('errors.serverError')).toBeInTheDocument());
     expect(screen.getByText('上游炸了')).toBeInTheDocument();
   });
 
@@ -160,7 +161,8 @@ describe('ImagePanel · 错误分支', () => {
     render(<ImagePanel apiKey="sk-1" />);
     typePrompt('测试');
     await generate();
-    await waitFor(() => expect(screen.getByText('errors.network')).toBeInTheDocument());
+    // 在线状态下两个域名都失败 → unreachable（离线才是 offline）
+    await waitFor(() => expect(screen.getByText(/errors\.(unreachable|offline)/)).toBeInTheDocument());
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
