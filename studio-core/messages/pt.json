@@ -210,6 +210,47 @@
       "bookmarkCopy": "Copiar o link desta página",
       "bookmarkCopied": "Link copiado",
       "bookmarkCopyHint": "Cole na barra de endereços e pressione {key} para salvar."
+    },
+    "lane": {
+      "title": "Model tier",
+      "hint": "Both tiers work exactly the same way — switching only changes where the models come from; the workflow and buttons stay unchanged.",
+      "freeName": "Free · Agnes",
+      "freeTag": "Free",
+      "freeDesc": "Works out of the box. No payment, no credit card.",
+      "paidName": "Paid · Infistar",
+      "paidTag": "Paid",
+      "paidDesc": "Third-party paid models. Bring your own API key; billed by usage.",
+      "freeNotice": "The paid tier only affects new tasks. This site and the free Agnes tier are completely unaffected — you can use every free feature without an Infistar key.",
+      "current": "current",
+      "notConnected": "not connected",
+      "connected": "connected",
+      "setupTitle": "Connect Infistar (paid)",
+      "baseLabel": "API base URL",
+      "keyLabel": "API key",
+      "test": "Test connection",
+      "testing": "Testing…",
+      "testOk": "Connection OK — {count} models available",
+      "testNetwork": "Network unreachable or wrong base URL",
+      "testFirst": "Run “Test connection” successfully before saving",
+      "needKey": "Enter your Infistar API key first (the paid tier requires your own key)",
+      "save": "Save & enable",
+      "saved": "Saved",
+      "costHint": "Usage is billed by Infistar at their list price. This site does not collect payment, add markup or take a cut.",
+      "model": {
+        "text": "Text model",
+        "image": "Image model",
+        "video": "Video model"
+      },
+      "noKeyYet": "No Infistar key yet?",
+      "register": "Sign up via our exclusive link (bonus credit)",
+      "kind": {
+        "text": "Text model",
+        "image": "Image model",
+        "video": "Video model"
+      },
+      "resetFree": "Switch all back to free",
+      "domainDefault": "default",
+      "domainHint": "The global site (.ai) is more reliable overseas; switch to the mainland site (.cc) if your network struggles with it."
     }
   },
   "demo": {
@@ -554,6 +595,9 @@
       "commonErrors": "O que este erro significa",
       "issue": "Abrir um issue",
       "issueHint": "Se não se resolver, abra um issue no repositório Agnes Video Generator. Indique o código, a hora, o modelo e se era um clipe, um filme de várias cenas ou uma imagem. Não anexe a chave API."
+    },
+    "lane": {
+      "paidModelHint": "Change it in the “Model tier” panel (paid tier · third-party service)"
     }
   }
 }

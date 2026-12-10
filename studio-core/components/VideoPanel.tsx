@@ -26,6 +26,7 @@ import {
   type VideoRatio,
 } from '../lib/demo-types';
 import { fetchWithFailback } from '../lib/api-client';
+import { laneModel, loadKindProviders, subscribeLane, usesInfistar } from '../lib/lanes';
 import { buildVideoSubmitPayload } from '../lib/submit-payload';
 import {
   trackApiKeyPanelFocus,
@@ -165,6 +166,25 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
   const t = useTranslations('demo');
   const locale = useLocale();
   const [model, setModel] = useState<VideoModelId>(DEFAULT_VIDEO_MODEL);
+  // v8.4：付费档（Infistar）用该档选的视频模型，免费档用固定的免费模型。
+  // 两档模型目录完全不同，切档时下拉整体换目录（各自的选择互不覆盖）。
+  const [lane, setLane] = useState<'agnes' | 'infistar'>('agnes');
+  const [paidModel, setPaidModel] = useState<string>('');
+  useEffect(() => {
+    const sync = () => {
+      const paid = usesInfistar('video');
+      setLane(paid ? 'infistar' : 'agnes');
+      if (paid) {
+        const m = laneModel('video');
+        if (m) setPaidModel(m);
+      }
+    };
+    sync();
+    return subscribeLane(sync);
+  }, []);
+  const effectiveModel: VideoModelId = lane === 'infistar' && paidModel
+    ? (paidModel as VideoModelId)
+    : model;
   const [mode, setMode] = useState<VideoMode>('text');
   const [prompt, setPrompt] = useState('');
   // 从首页 / Showcase 带过来的预填提示词（?prompt=），水合后再注入，避免 SSR 不一致
@@ -241,7 +261,7 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
     'Time-lapse of a starry night sky over a desert canyon, the Milky Way slowly rotating above ancient rock formations',
   ];
 
-  const caps = getModelCap(model);
+  const caps = getModelCap(effectiveModel);
 
   // 按所选模型动态派生选项（参考源项目 useVideoModelCaps）
   const modeOptions = caps.modes.map((m) => ({ value: m.id, labelKey: m.labelKey }));
@@ -338,7 +358,7 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
       updateLibraryItem(libraryItemIdRef.current, { status: 'error', errorCode: code });
       trackDemoError({
         code,
-        model,
+        model: effectiveModel,
         tab: 'simple',
         elapsed_s: startTimeRef.current
           ? Math.floor((Date.now() - startTimeRef.current) / 1000)
@@ -346,7 +366,7 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
         retry_count: Math.max(0, attemptsRef.current - 1),
       });
     },
-    [model, resetRetryUi, stopPolling],
+    [effectiveModel, resetRetryUi, stopPolling],
   );
 
   // 成功出片的统一出口：写作品库 + 上报成功率分子（分母是 demo_video_start）
@@ -354,19 +374,19 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
     updateLibraryItem(libraryItemIdRef.current, { status: 'completed', mediaUrl: videoUrl });
     trackGenerationSuccess({
       tab: 'simple',
-      model,
+      model: effectiveModel,
       elapsed_s: startTimeRef.current
         ? Math.max(0, Math.floor((Date.now() - startTimeRef.current) / 1000))
         : 0,
       retry_count: Math.max(0, attemptsRef.current - 1),
     });
-  }, [model]);
+  }, [effectiveModel]);
 
   // 单次状态查询（不含调度），供轮询与「超时终查」复用（W2）
   const queryStatus = useCallback(
     async (id: string) => {
       // 2.5 系列轮询需带 model_name
-      const modelParam = `&model_name=${encodeURIComponent(model)}`;
+      const modelParam = `&model_name=${encodeURIComponent(effectiveModel)}`;
       const resp = await fetchWithFailback(
         `/agnesapi?video_id=${encodeURIComponent(id)}${modelParam}`,
         { headers: { Authorization: `Bearer ${apiKey}` } },
@@ -376,7 +396,7 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
       const data = await resp.json();
       return { ok: true as const, httpStatus: resp.status, data };
     },
-    [apiKey, locale, model],
+    [apiKey, locale, effectiveModel],
   );
 
   /**
@@ -609,7 +629,7 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
 
   /** 组装 /v1/videos 请求体（2.5 协议：mode / seconds / size / aspect_ratio + 素材） */
   const buildSubmitPayload = (): Record<string, unknown> => buildVideoSubmitPayload({
-    model,
+    model: effectiveModel,
     prompt,
     mode,
     ratio,
@@ -669,7 +689,7 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
     // 成功率分母：每次用户点击「生成」计入 1 次（只报枚举与布尔，不报 prompt 内容）
     trackGenerationStart({
       tab: 'simple',
-      model,
+      model: effectiveModel,
       mode,
       duration_s: Number(duration),
       ratio,
@@ -684,7 +704,7 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
       status: 'running',
       title: prompt.trim().slice(0, 100),
       prompt: prompt.trim().slice(0, 4000),
-      model,
+      model: effectiveModel,
       ratio,
       duration_s: Number(duration),
     }).id;
@@ -763,7 +783,7 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
       kind: 'simple',
       status: 'running',
       title: id,
-      model,
+      model: effectiveModel,
       ratio,
       duration_s: Number(duration),
       videoId: id,
@@ -778,14 +798,14 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
     // 刷新后恢复轮询也计一次任务级 start（source=resume），避免 success 有分子没分母
     trackGenerationStart({
       tab: 'simple',
-      model,
+      model: effectiveModel,
       mode,
       duration_s: Number(duration),
       ratio,
       source: 'resume',
     });
     pollStatus(id);
-  }, [apiKey, duration, mode, model, pollStatus, ratio]);
+  }, [apiKey, duration, mode, effectiveModel, pollStatus, ratio]);
 
   const handleCopyVideoId = async () => {
     if (!videoId) return;
@@ -848,8 +868,18 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
 
   return (
     <div className="space-y-5">
-      {/* 模型选择（参考源项目：选模型阶段差异说明） */}
-      <ModelPicker value={model} onChange={handleModelChange} disabled={isBusy} />
+      {/* 模型选择（参考源项目：选模型阶段差异说明）。
+          付费档的模型在「模型档位」面板里选（可填任意 Infistar 模型 ID），
+          这里只做只读展示，避免两处下拉各说一套。 */}
+      {lane === 'infistar' ? (
+        <div className="rounded-xl border border-rule bg-paper-3/50 px-3 py-2.5">
+          <span className="block text-sm font-medium text-ink-2">{t('video.model')}</span>
+          <span className="mt-0.5 block font-mono text-xs text-ink">{effectiveModel}</span>
+          <span className="mt-0.5 block text-[11px] text-muted">{t('lane.paidModelHint')}</span>
+        </div>
+      ) : (
+        <ModelPicker value={model} onChange={handleModelChange} disabled={isBusy} />
+      )}
 
       {/* 生成模式：文生视频 / 图生视频（多图参考） / 首尾帧 */}
       <SelectorGroup

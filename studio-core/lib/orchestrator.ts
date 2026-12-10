@@ -13,6 +13,7 @@ import { POLL_INTERVAL, MAX_POLL_TIME, MAX_CONSECUTIVE_FAILURES } from '../types
 import type { StudioVideoModelId } from './video-models';
 import { DEFAULT_STUDIO_VIDEO_MODEL } from './video-models';
 import { DEFAULT_AGNES_DOMAIN, getAgnesBase } from './api-domains';
+import { infistarBase, usesInfistar } from './lanes';
 import { submitLimiter, sleep } from './rate-limiter';
 import {
   submitVideoWithRetry,
@@ -70,6 +71,8 @@ export class VideoOrchestrator {
   private readonly duration: StudioDuration;
   private readonly model: StudioVideoModelId;
   private readonly base: string;
+  /** 提交视频时实际使用的 base（付费档为 Infistar 网关）——轮询复用它 */
+  private readonly submitBase: string;
   private readonly cb: OrchestratorCallbacks;
   private readonly signal?: AbortSignal;
   /** 内部 scenes 副本（权威来源，避免 React 异步状态时序问题） */
@@ -89,6 +92,7 @@ export class VideoOrchestrator {
     this.duration = duration;
     this.model = model;
     this.base = base;
+    this.submitBase = usesInfistar('video') ? infistarBase() : '';
     this.cb = callbacks;
     this.signal = signal;
   }
@@ -294,7 +298,10 @@ export class VideoOrchestrator {
         }
 
         try {
-          const result = await checkVideoStatus(this.apiKey, videoId, this.model, this.base);
+          // v8.5：把提交时的 base 透传给轮询，避免运行中切供应商后查错站点
+          const result = await checkVideoStatus(
+            this.apiKey, videoId, this.model, this.base, this.submitBase,
+          );
           this.recordPollResult(index, startedAt, result);
 
           if (result.status === 'failed') {

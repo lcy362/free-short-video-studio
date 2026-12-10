@@ -8,6 +8,7 @@ import GenerateButton from './GenerateButton';
 import MediaPreview from './MediaPreview';
 import { SIZE_OPTIONS } from '../lib/demo-types';
 import { fetchWithFailback } from '../lib/api-client';
+import { infistarBase, laneModel, usesInfistar } from '../lib/lanes';
 import {
   browserOnline,
   classifySubmitStatus,
@@ -26,7 +27,12 @@ import { createLibraryItem, updateLibraryItem } from '../lib/library-store';
 import { useGenerationAbandon } from '../lib/use-generation-abandon';
 import DemoErrorLinks from './DemoErrorLinks';
 
-const IMAGE_MODEL = 'agnes-image-2.1-flash';
+const AGNES_IMAGE_MODEL = 'agnes-image-2.1-flash';
+
+/** 按当前档位取图片模型（付费档由设置决定，免费档固定免费模型） */
+function resolveImageModel(): string {
+  return usesInfistar('image') ? laneModel('image') : AGNES_IMAGE_MODEL;
+}
 
 type Status = 'idle' | 'generating' | 'completed' | 'error';
 
@@ -61,44 +67,48 @@ export default function TextToImage({ apiKey }: Readonly<{ apiKey: string }>) {
   useGenerationAbandon({
     active: status === 'generating',
     tab: 'image',
-    model: IMAGE_MODEL,
+    model: resolveImageModel(),
     startedAt: startedAtRef.current,
   });
 
   const handleGenerate = async () => {
     if (!prompt.trim() || !apiKey) return;
+    // v8.4：模型按当前档位取（付费档可能是 gpt-image-2 等），端点同为
+    // POST /v1/images/generations（Infistar 文档口径一致，无需另建分支）。
+    const imageModel = resolveImageModel();
     setStatus('generating');
     setErrorMsg('');
     setErrorCode('');
     startedAtRef.current = Date.now();
-    trackGenerationStart({ tab: 'image', model: IMAGE_MODEL, mode: 'text', ratio: size });
+    trackGenerationStart({ tab: 'image', model: imageModel, mode: 'text', ratio: size });
     libraryItemIdRef.current = createLibraryItem({
       kind: 'image',
       status: 'running',
       title: prompt.trim().slice(0, 100),
       prompt: prompt.trim().slice(0, 4000),
-      model: IMAGE_MODEL,
+      model: imageModel,
       ratio: size,
     }).id;
 
     try {
-      const resp = await fetchWithFailback(
-        '/v1/images/generations',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiKey}`,
-          },
-          body: JSON.stringify({
-            model: IMAGE_MODEL,
-            prompt: prompt.trim(),
-            size: size,
-            n: 1,
-          }),
+      // 付费档单线路直连（不做 Agnes 三域名故障转移）
+      const imagePath = '/v1/images/generations';
+      const imageInit: RequestInit = {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`,
         },
-        locale,
-      );
+        body: JSON.stringify({
+          model: imageModel,
+          prompt: prompt.trim(),
+          size: size,
+          n: 1,
+        }),
+      };
+      const resp = await (usesInfistar('image')
+        ? fetch(`${infistarBase()}${imagePath}`, imageInit)
+        : fetchWithFailback(imagePath, imageInit, locale));
 
       const fail = (code: string, msg: string) => {
         setErrorCode(code);
@@ -107,7 +117,7 @@ export default function TextToImage({ apiKey }: Readonly<{ apiKey: string }>) {
         updateLibraryItem(libraryItemIdRef.current, { status: 'error', errorCode: code });
         trackImageError({
           code,
-          model: IMAGE_MODEL,
+          model: imageModel,
           elapsed_s: startedAtRef.current
             ? Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000))
             : 0,
@@ -142,7 +152,7 @@ export default function TextToImage({ apiKey }: Readonly<{ apiKey: string }>) {
       updateLibraryItem(libraryItemIdRef.current, { status: 'completed', mediaUrl: imageUrl });
       trackGenerationSuccess({
         tab: 'image',
-        model: IMAGE_MODEL,
+        model: imageModel,
         elapsed_s: startedAtRef.current
           ? Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000))
           : 0,
@@ -156,7 +166,7 @@ export default function TextToImage({ apiKey }: Readonly<{ apiKey: string }>) {
       updateLibraryItem(libraryItemIdRef.current, { status: 'error', errorCode: code });
       trackImageError({
         code,
-        model: IMAGE_MODEL,
+        model: imageModel,
         elapsed_s: startedAtRef.current
           ? Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000))
           : 0,

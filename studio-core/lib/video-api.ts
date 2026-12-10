@@ -14,6 +14,7 @@
 import type { StudioRatio } from '../types';
 import { DEFAULT_STUDIO_VIDEO_MODEL, type StudioVideoModelId } from './video-models';
 import { fetchWithDomainFailback } from './api-domains';
+import { infistarBase, usesInfistar } from './lanes';
 import { sleep } from './rate-limiter';
 import {
   EMPTY_FAST_RETRY_RUN,
@@ -60,29 +61,48 @@ async function submitOnce(
   // ── 2.5 系列协议：mode / seconds / size / aspect_ratio ──
   // 固定 720P；不传 width/height/num_frames（旧版 v2.0 参数会返回 400 forbidden field）
   // 多镜成片恒为 mode=text，keyframe 的 aspect_ratio 约束见 VideoPanel.buildSubmitPayload。
-  const body: Record<string, unknown> = {
-    model,
-    prompt: prompt.trim(),
-    mode: 'text',
-    seconds: String(duration),
-    size: '720P',
-    aspect_ratio: ratio,
-  };
+  // v8.5：按**视频这一类**的供应商判定（文本/图像可能各自不同）
+  const paid = usesInfistar('video');
+  const body: Record<string, unknown> = paid
+    ? {
+      model,
+      prompt: prompt.trim(),
+      duration,
+      resolution: '720p',
+      ratio,
+    }
+    : {
+      model,
+      prompt: prompt.trim(),
+      mode: 'text',
+      seconds: String(duration),
+      size: '720P',
+      aspect_ratio: ratio,
+    };
 
   let resp: Response;
   try {
-    resp = await fetchWithDomainFailback(
-      VIDEO_SUBMIT_PATH,
-      {
+    resp = await (paid
+      ? fetch(`${infistarBase()}${VIDEO_SUBMIT_PATH}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify(body),
-      },
-      base,
-    );
+      })
+      : fetchWithDomainFailback(
+        VIDEO_SUBMIT_PATH,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify(body),
+        },
+        base,
+      ));
   } catch {
     const code = classifyTransportFailure(browserOnline());
     throw new VideoApiError(code, code);
@@ -165,19 +185,32 @@ export async function checkVideoStatus(
   videoId: string,
   model: StudioVideoModelId = DEFAULT_STUDIO_VIDEO_MODEL,
   base: string = 'https://apihub.agnes-ai.com',
+  /** 提交该任务时实际使用的 base（付费档传 infistarBase()）——轮询必须复用它 */
+  submitBase: string = '',
 ): Promise<{
   status: string;
   progress: number;
   videoUrl: string | null;
 }> {
   const modelParam = `&model_name=${encodeURIComponent(model)}`;
+  // v8.4：付费档只有 REST 端点（GET /v1/videos/{id}），免费档走 Agnes 老网关
+  // v8.5：端点风格由**提交时**决定（付费档只有 REST）。若此处读当前配置，
+  // 用户在任务运行中切了供应商就会用错误的端点与域名轮询。
+  const paid = submitBase ? submitBase.includes('infistar') : usesInfistar('video');
+  const statusPath = paid
+    ? `/v1/videos/${encodeURIComponent(videoId)}`
+    : `${VIDEO_STATUS_PATH}?video_id=${encodeURIComponent(videoId)}${modelParam}`;
   let resp: Response;
   try {
-    resp = await fetchWithDomainFailback(
-      `${VIDEO_STATUS_PATH}?video_id=${encodeURIComponent(videoId)}${modelParam}`,
-      { headers: { Authorization: `Bearer ${apiKey}` } },
-      base,
-    );
+    resp = await (paid
+      ? fetch(`${submitBase || infistarBase()}${statusPath}`, {
+        headers: { Authorization: `Bearer ${apiKey}` },
+      })
+      : fetchWithDomainFailback(
+        statusPath,
+        { headers: { Authorization: `Bearer ${apiKey}` } },
+        base,
+      ));
   } catch {
     const code = classifyTransportFailure(browserOnline());
     throw new VideoApiError(code, code);
@@ -205,6 +238,9 @@ export async function checkVideoStatus(
       || data?.data?.url
       || data?.result?.video_url
       || data?.result?.url
+      // v8.4：Infistar REST 端点把成品地址放在 metadata.url
+      || data?.metadata?.url
+      || data?.metadata?.video_url
       || null;
   }
 

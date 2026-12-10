@@ -210,6 +210,47 @@
       "bookmarkCopy": "复制本页链接",
       "bookmarkCopied": "链接已复制",
       "bookmarkCopyHint": "复制后粘贴到浏览器地址栏，按 {key} 保存即可。"
+    },
+    "lane": {
+      "title": "模型档位",
+      "hint": "两档能力，用法完全一致：切档只换模型来源，任务流程与按钮不变。",
+      "freeName": "免费档 · Agnes",
+      "freeTag": "免费",
+      "freeDesc": "开箱即用，无需付费、无需信用卡。",
+      "paidName": "付费档 · Infistar",
+      "paidTag": "付费",
+      "paidDesc": "第三方付费模型，需自备 API Key，按量计费。",
+      "freeNotice": "付费档只影响新任务；本站与 Agnes 免费档完全不受影响，不填 Infistar 的 Key 也能正常使用全部免费功能。",
+      "current": "当前",
+      "notConnected": "未接入",
+      "connected": "已接入",
+      "setupTitle": "接入 Infistar（付费）",
+      "baseLabel": "接口地址",
+      "keyLabel": "API Key",
+      "test": "测试连接",
+      "testing": "测试中…",
+      "testOk": "连接成功，可用模型 {count} 个",
+      "testNetwork": "网络不通或域名有误",
+      "testFirst": "请先点「测试连接」并通过，再保存",
+      "needKey": "请先填写 Infistar API Key（付费档需自备 Key）",
+      "save": "保存并启用",
+      "saved": "已保存",
+      "costHint": "用量由 Infistar 按标价计费，本站不代收、不加价、不抽成。",
+      "model": {
+        "text": "文本模型",
+        "image": "图片模型",
+        "video": "视频模型"
+      },
+      "noKeyYet": "还没有 Infistar 的 Key？",
+      "register": "通过专属链接注册（赠送体验金）",
+      "kind": {
+        "text": "文本模型",
+        "image": "图像模型",
+        "video": "视频模型"
+      },
+      "resetFree": "一键切回免费档",
+      "domainDefault": "默认",
+      "domainHint": "全球站（.ai）面向海外访问更稳；国内网络不佳时可切到国内站（.cc）。"
     }
   },
   "demo": {
@@ -554,6 +595,9 @@
       "commonErrors": "这条报错是什么意思",
       "issue": "提交 Issue",
       "issueHint": "若仍解决不了，请到 Agnes Video Generator 仓库提交 Issue：写上错误码、大概时间、模型，以及是单镜、多镜还是图像。不要附带 API Key。"
+    },
+    "lane": {
+      "paidModelHint": "在「模型档位」面板中更换（付费档 · 第三方服务）"
     }
   }
 }

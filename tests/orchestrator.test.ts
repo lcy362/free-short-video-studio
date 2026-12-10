@@ -144,6 +144,8 @@ describe('VideoOrchestrator', () => {
       'v9',
       'agnes-video-2.5-flash',
       'https://apihub.agnes-ai.com',
+      // v8.5：第 5 个参数是提交时的 base（免费档为空串，表示沿用 base）
+      '',
     );
   });
 

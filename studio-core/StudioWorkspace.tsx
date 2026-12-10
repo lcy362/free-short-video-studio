@@ -2,6 +2,16 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import ApiKeyPanel, { useApiKey } from './ApiKeyPanel';
+import LanePanel from './LanePanel';
+import {
+  isInfistarReady,
+  laneApiKey,
+  loadKindProviders,
+  loadLane,
+  subscribeLane,
+  type KindProviders,
+  type LaneId,
+} from './lib/lanes';
 import {
   loadAgnesDomain,
   saveAgnesDomain,
@@ -41,9 +51,27 @@ export default function StudioWorkspace({
   /** 切换 tab 时把 ?tab= 写进地址栏（便于分享 / 回链，纯前端，不触发导航） */
   syncUrl?: boolean;
 }>) {
-  const { apiKey, hasKey, saveKey, clearKey } = useApiKey();
+  const { apiKey: agnesKey, hasKey: agnesHasKey, saveKey, clearKey } = useApiKey();
   const [tab, setTab] = useState<StudioTab>(defaultTab);
   const [domain, setDomain] = useState<AgnesDomainId>(DEFAULT_AGNES_DOMAIN);
+  // v8.4：模型档位（免费档 Agnes / 付费档 Infistar）。两档各存各的 Key，
+  // 任何时刻只有当前档位的 Key 会被传给下面三个面板。
+  const [lane, setLane] = useState<LaneId>('agnes');
+  const [kinds, setKinds] = useState<KindProviders>({
+    text: 'agnes', image: 'agnes', video: 'agnes',
+  });
+  useEffect(() => {
+    const sync = () => {
+      setLane(loadLane());
+      setKinds(loadKindProviders());
+    };
+    sync();
+    return subscribeLane(sync);
+  }, []);
+  const apiKey = laneApiKey(agnesKey, lane);
+  // v8.5：三个面板共用一份 Key，但「是否需要 Key」按各自类型判定
+  const hasKey = kinds.video === 'infistar' ? isInfistarReady() : agnesHasKey;
+  const agnesKeyVisible = kinds.text === 'agnes' || kinds.image === 'agnes' || kinds.video === 'agnes';
 
   // 域名偏好从 localStorage 恢复（SSR 后水合，避免不一致）
   useEffect(() => {
@@ -80,15 +108,21 @@ export default function StudioWorkspace({
       {/* 作品库：独立于三个 tab 的统一任务记录（有记录时才出现） */}
       <LibraryPanel onResumeProject={() => handleTabChange('creative')} />
 
-      {/* API Key / 域名：三个模式共用一份设置 */}
-      <ApiKeyPanel
-        apiKey={apiKey}
-        hasKey={hasKey}
-        saveKey={saveKey}
-        clearKey={clearKey}
-        domain={domain}
-        onDomainChange={handleDomainChange}
-      />
+      {/* 模型档位：免费档 Agnes / 付费档 Infistar（付费必须显式标注） */}
+      <LanePanel onLaneChange={setLane} />
+
+      {/* 免费档的 API Key / 域名：三个模式共用一份设置。
+          付费档下不显示——两档各管各的 Key，避免「付费档却看到 Agnes Key 已保存」的歧义。 */}
+      {agnesKeyVisible && (
+        <ApiKeyPanel
+          apiKey={agnesKey}
+          hasKey={agnesHasKey}
+          saveKey={saveKey}
+          clearKey={clearKey}
+          domain={domain}
+          onDomainChange={handleDomainChange}
+        />
+      )}
 
       <div
         className="card-surface rounded-2xl p-6 sm:p-8"

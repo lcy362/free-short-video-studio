@@ -13,6 +13,7 @@
  */
 
 import { AGNES_DOMAINS, loadAgnesDomain } from './api-domains';
+import { infistarBase, usesInfistar } from './lanes';
 
 const DOMAIN_CN = 'apihub.agnes-ai.cn';
 const DOMAIN_COM = 'apihub.agnes-ai.com';
@@ -68,6 +69,12 @@ export async function fetchWithFailback(
   init: RequestInit,
   locale: string,
 ): Promise<Response> {
+  // v8.4：付费档（Infistar）单线路直连，**不做** Agnes 三域名故障转移——
+  // 拿 Infistar 的 Key 打 Agnes 域名必然 401，反过来也没有意义。
+  // 兜底路径（未指定 kind 的通用调用）按文本类判定
+  if (usesInfistar('text')) {
+    return fetch(`${infistarBase()}${path}`, init);
+  }
   const { primary, fallback } = resolveApiDomains(locale);
 
   try {

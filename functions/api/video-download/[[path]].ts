@@ -13,6 +13,12 @@ type PageHandler = (ctx: PageContext) => Promise<Response> | Response;
 const ALLOWED_HOSTS = [
   'platform-outputs.agnes-ai.space',
   'platform-outputs.agnes-ai.com',
+  // v8.4 付费档（Infistar）：成品直链可能落在该网关域名下。
+  // 仅放行域名，不放行任意 URL——白名单仍是唯一的 SSRF 边界。
+  'infistar.cc',
+  'www.infistar.cc',
+  'infistar.ai',
+  'www.infistar.ai',
 ];
 
 const CORS_HEADERS: Record<string, string> = {

@@ -2,11 +2,23 @@
 // 用于 LLM 场景拆分，兼容 OpenAI Chat Completions 格式
 
 import { buildSystemPrompt, buildUserPrompt, parseScenesJson } from './prompt-templates';
+import { infistarBase, laneModel, usesInfistar } from './lanes';
 import type { SceneSplitRequest, SceneSplitItem } from '../types';
 
-const CHAT_API_URL = 'https://apihub.agnes-ai.com/v1/chat/completions';
+const AGNES_CHAT_API_URL = 'https://apihub.agnes-ai.com/v1/chat/completions';
 // 文本模型：agnes-2.5-flash（对齐源项目 agnes-video-generator，2026-07 正式上线，无 beta 标记）
-const CHAT_MODEL = 'agnes-2.5-flash';
+const AGNES_CHAT_MODEL = 'agnes-2.5-flash';
+
+/** 按当前档位解析 chat 端点与模型（v8.4：付费档打 Infistar，模型由设置决定） */
+function resolveChatTarget(): { url: string; model: string } {
+  if (usesInfistar('text')) {
+    return {
+      url: `${infistarBase()}/v1/chat/completions`,
+      model: laneModel('text'),
+    };
+  }
+  return { url: AGNES_CHAT_API_URL, model: AGNES_CHAT_MODEL };
+}
 
 /**
  * 调用 Agnes Chat API 拆分场景
@@ -16,14 +28,15 @@ export async function splitScenes(
   apiKey: string,
   request: SceneSplitRequest,
 ): Promise<SceneSplitItem[]> {
-  const resp = await fetch(CHAT_API_URL, {
+  const target = resolveChatTarget();
+  const resp = await fetch(target.url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: CHAT_MODEL,
+      model: target.model,
       messages: [
         { role: 'system', content: buildSystemPrompt() },
         { role: 'user', content: buildUserPrompt(request) },

@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import ApiKeyPanel, { useApiKey } from './ApiKeyPanel';
+import { loadLane, laneApiKey, subscribeLane, type LaneId } from './lib/lanes';
 import {
   loadStudioModel,
   saveStudioModel,
@@ -157,8 +158,11 @@ export default function StudioClient({
   const locale = useLocale();
   // 页面直用时走内置 hook；embedded 模式由外层传入。hook 仍无条件调用（保持 hook 顺序稳定）
   const localApiKey = useApiKey();
-  const apiKey = apiKeyProp ?? localApiKey.apiKey;
-  const hasKey = hasKeyProp ?? localApiKey.hasKey;
+  // v8.4：付费档用该档自己的 Key（外层已按档位解析后传入；未传时这里兜底解析），
+  // 绝不把 Agnes 的 Key 发给 Infistar 网关。
+  const [lane, setLane] = useState<LaneId>(loadLane);
+  const apiKey = apiKeyProp ?? laneApiKey(localApiKey.apiKey, lane);
+  const hasKey = hasKeyProp ?? (lane === 'infistar' ? !!apiKey : localApiKey.hasKey);
 
   const [phase, setPhase] = useState<StudioPhase>('idle');
   const [errorMsg, setErrorMsg] = useState('');
@@ -219,6 +223,9 @@ export default function StudioClient({
   useEffect(() => {
     setFastSettings(loadFastRetrySettings());
   }, []);
+
+  // 档位变化（设置面板切换）→ 同步本组件的 lane，模型选择跟着换目录
+  useEffect(() => subscribeLane(() => setLane(loadLane())), []);
 
   const handleFastSettingsChange = (next: FastRetrySettings) => {
     setFastSettings(next);

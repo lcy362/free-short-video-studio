@@ -1,0 +1,233 @@
+/**
+ * 模型档位（Lane）：免费档 Agnes / 付费档 Infistar
+ * ─────────────────────────────────────────────────────────────
+ * 口径（与 docs/plans/infistar-integration.md §二 一致）：
+ * - Agnes = 基础免费档，默认档，行为与接入付费档之前完全一致；
+ * - Infistar = 可选付费档，**第三方付费服务**，需用户自备 API Key、按量计费；
+ * - 两档共用同一套端点形状与交互，切档只换 base_url / Key / 模型名；
+ * - 切档**不**改变任务流程、按钮与参数面板，也不影响免费档可用性。
+ *
+ * 本文件只做「档位状态 + 存储 + 地址解析」，不发请求；所有网络调用点
+ * （api-client / chat-api / video-api / 各面板）从这里取 base 与模型。
+ *
+ * ⚠️ 位于 studio-core/：只用相对路径 import、不含任何密钥。
+ */
+
+export type LaneId = 'agnes' | 'infistar';
+
+export interface LaneMeta {
+  id: LaneId;
+  /** 是否第三方付费档（UI 必须显式标注） */
+  paid: boolean;
+  /** i18n key（studio 命名空间） */
+  labelKey: string;
+  tagKey: string;
+  descKey: string;
+}
+
+export const LANES: LaneMeta[] = [
+  { id: 'agnes', paid: false, labelKey: 'lane.freeName', tagKey: 'lane.freeTag', descKey: 'lane.freeDesc' },
+  { id: 'infistar', paid: true, labelKey: 'lane.paidName', tagKey: 'lane.paidTag', descKey: 'lane.paidDesc' },
+];
+
+export const DEFAULT_LANE: LaneId = 'agnes';
+
+/** Infistar 网关地址（不含 /v1；各调用点沿用既有 `/v1/...` 路径）。
+ *  **默认全球站**（.ai）：面向海外用户更稳；国内网络不佳时可切到 .cc。 */
+export const INFISTAR_BASE_OPTIONS = ['https://infistar.ai', 'https://infistar.cc'] as const;
+export const DEFAULT_INFISTAR_BASE = INFISTAR_BASE_OPTIONS[0];
+
+/**
+ * 专属注册链接（唯一对外导流地址）。
+ *
+ * **任何**指向 Infistar 的可点击链接都必须用它——不出现 `https://infistar.cc`
+ * 这类裸域名导流，否则归因失效、用户也拿不到赠送额度。`aff` / `ref_source`
+ * 参数原样保留，不做改写。
+ */
+export const INFISTAR_REGISTER_URL =
+  'https://www.infistar.cc/register?aff=QKXYFA2A&ref_source=link';
+
+const LANE_STORAGE_KEY = 'agnes_model_lane';
+const KIND_PROVIDER_STORAGE = 'agnes_kind_providers';
+const INFISTAR_KEY_STORAGE = 'infistar_api_key';
+const INFISTAR_BASE_STORAGE = 'infistar_base_url';
+const INFISTAR_MODEL_STORAGE = 'infistar_models';
+
+/** 首期精选模型（下拉开箱内容；用户也可自行填入其他模型 ID） */
+export const INFISTAR_MODEL_PRESETS: Record<'text' | 'image' | 'video', string[]> = {
+  text: ['deepseek-v4.1-flash', 'gpt-5-mini', 'claude-sonnet-5', 'gemini-3-flash'],
+  image: ['gpt-image-2', 'doubao-seedream-5-0-flash', 'qwen-image-3.0', 'jimeng-image-4.6'],
+  video: ['jimeng-video-3.0', 'minimax-h3', 'viduq3-turbo', 'kling-3.0-turbo', 'doubao-seedance-2.0-mini'],
+};
+
+export const INFISTAR_DEFAULT_MODELS: Record<'text' | 'image' | 'video', string> = {
+  text: 'deepseek-v4.1-flash',
+  image: 'gpt-image-2',
+  video: 'jimeng-video-3.0',
+};
+
+function safeGet(key: string): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return window.localStorage.getItem(key) || '';
+  } catch {
+    return '';
+  }
+}
+
+function safeSet(key: string, value: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (value) window.localStorage.setItem(key, value);
+    else window.localStorage.removeItem(key);
+  } catch {
+    /* 隐私模式下写入失败：本次会话仍可用，仅不持久化 */
+  }
+}
+
+export type ModelKind = 'text' | 'image' | 'video';
+export type KindProviders = Record<ModelKind, LaneId>;
+
+const DEFAULT_KIND_PROVIDERS: KindProviders = { text: 'agnes', image: 'agnes', video: 'agnes' };
+
+/**
+ * 三类各自的供应商（v8.5：与工具本体同构——文本/图像/视频可分别选免费或付费）。
+ * 缺省全 agnes；旧用户只有全局 lane，此时按 lane 展开（一次性）。
+ */
+export function loadKindProviders(): KindProviders {
+  const raw = safeGet(KIND_PROVIDER_STORAGE);
+  if (!raw) {
+    // 兼容：没有 per-kind 记录时，按旧的全局 lane 展开
+    const legacy = loadLane();
+    return { text: legacy, image: legacy, video: legacy };
+  }
+  try {
+    const parsed = JSON.parse(raw) as Partial<KindProviders>;
+    const out = { ...DEFAULT_KIND_PROVIDERS };
+    (['text', 'image', 'video'] as const).forEach((k) => {
+      if (parsed[k] === 'infistar' || parsed[k] === 'agnes') out[k] = parsed[k] as LaneId;
+    });
+    return out;
+  } catch {
+    return { ...DEFAULT_KIND_PROVIDERS };
+  }
+}
+
+export function saveKindProviders(next: KindProviders): void {
+  safeSet(KIND_PROVIDER_STORAGE, JSON.stringify(next));
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('agnes-lane-change', { detail: next }));
+  }
+}
+
+/** 设置某一类的供应商 */
+export function setKindProvider(kind: ModelKind, provider: LaneId): KindProviders {
+  const next = { ...loadKindProviders(), [kind]: provider };
+  saveKindProviders(next);
+  return next;
+}
+
+/** 该类是否走付费档 */
+export function usesInfistar(kind: ModelKind): boolean {
+  return loadKindProviders()[kind] === 'infistar';
+}
+
+/** 一键把三类全部切回免费 */
+export function resetAllToFree(): KindProviders {
+  saveKindProviders({ ...DEFAULT_KIND_PROVIDERS });
+  saveLane('agnes');
+  return { ...DEFAULT_KIND_PROVIDERS };
+}
+
+export function loadLane(): LaneId {
+  const saved = safeGet(LANE_STORAGE_KEY);
+  return saved === 'infistar' ? 'infistar' : DEFAULT_LANE;
+}
+
+export function saveLane(id: LaneId): void {
+  safeSet(LANE_STORAGE_KEY, id === 'infistar' ? 'infistar' : '');
+  if (typeof window !== 'undefined') {
+    // 同页其它组件靠自定义事件同步；跨标签页靠 storage 事件
+    window.dispatchEvent(new CustomEvent('agnes-lane-change', { detail: id }));
+  }
+}
+
+export function loadInfistarKey(): string {
+  return safeGet(INFISTAR_KEY_STORAGE);
+}
+
+export function saveInfistarKey(key: string): void {
+  safeSet(INFISTAR_KEY_STORAGE, key.trim());
+}
+
+export function loadInfistarBase(): string {
+  return safeGet(INFISTAR_BASE_STORAGE) || DEFAULT_INFISTAR_BASE;
+}
+
+export function saveInfistarBase(base: string): void {
+  const value = base.trim().replace(/\/+$/, '');
+  safeSet(INFISTAR_BASE_STORAGE, value && value !== DEFAULT_INFISTAR_BASE ? value : '');
+}
+
+export function loadInfistarModels(): Record<'text' | 'image' | 'video', string> {
+  const raw = safeGet(INFISTAR_MODEL_STORAGE);
+  const out = { ...INFISTAR_DEFAULT_MODELS };
+  if (!raw) return out;
+  try {
+    const parsed = JSON.parse(raw) as Record<string, string>;
+    (['text', 'image', 'video'] as const).forEach((kind) => {
+      const v = (parsed[kind] || '').trim();
+      if (v) out[kind] = v;
+    });
+  } catch {
+    /* 损坏的存储值忽略，回退默认 */
+  }
+  return out;
+}
+
+export function saveInfistarModels(models: Partial<Record<'text' | 'image' | 'video', string>>): void {
+  const merged = { ...loadInfistarModels(), ...models };
+  safeSet(INFISTAR_MODEL_STORAGE, JSON.stringify(merged));
+}
+
+/** 当前档位下某一类型应使用的模型 ID */
+export function laneModel(kind: ModelKind, lane?: LaneId): string {
+  const target = lane ?? loadKindProviders()[kind];
+  if (target === 'infistar') return loadInfistarModels()[kind];
+  return '';
+}
+
+/** 付费档是否已具备可用条件（有 Key 即可；连通性由「测试连接」判定） */
+export function isInfistarReady(): boolean {
+  return !!loadInfistarKey();
+}
+
+/** 当前档位是否可发请求（免费档永远可用） */
+export function isLaneUsable(lane: LaneId = loadLane()): boolean {
+  return lane !== 'infistar' || isInfistarReady();
+}
+
+/** 当前档位使用的 API Key（付费档不回落到 Agnes Key） */
+export function laneApiKey(agnesKey: string, lane: LaneId = loadLane()): string {
+  return lane === 'infistar' ? loadInfistarKey() : agnesKey;
+}
+
+/**
+ * 付费档 base（不含 /v1）。仅付费档使用——Agnes 档的地址由
+ * `api-domains.ts` 的域名选择与故障转移负责，两者不混用。
+ */
+export function infistarBase(): string {
+  return loadInfistarBase();
+}
+
+/** 订阅档位变化（同页自定义事件 + 跨标签 storage 事件），返回取消订阅函数 */
+export function subscribeLane(onChange: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = () => onChange();
+  window.addEventListener('agnes-lane-change', handler);
+  window.addEventListener('storage', handler);
+  return () => {
+    window.removeEventListener('agnes-lane-change', handler);
+    window.removeEventListener('storage', handler);
+  };
+}
