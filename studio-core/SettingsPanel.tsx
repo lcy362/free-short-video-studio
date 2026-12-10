@@ -11,6 +11,7 @@ import {
   loadInfistarBase,
   loadInfistarKey,
   loadInfistarModels,
+  effectiveModels,
   loadKindProviders,
   loadLane,
   resetAllToFree,
@@ -72,6 +73,8 @@ export default function SettingsPanel({
   const t = useTranslations('studio');
   const [kinds, setKinds] = useState<KindProviders>({ text: 'agnes', image: 'agnes', video: 'agnes' });
   const [paidReady, setPaidReady] = useState(false);
+  // 三类当前实际生效的模型（改完立刻可见，不用去各面板里猜）
+  const [effective, setEffective] = useState(() => effectiveModels());
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
   // Infistar 草稿态
@@ -86,6 +89,7 @@ export default function SettingsPanel({
     setPaidReady(isInfistarReady());
     setBaseUrl(loadInfistarBase());
     setModels(loadInfistarModels());
+    setEffective(effectiveModels());
   }, []);
 
   useEffect(() => {
@@ -167,6 +171,41 @@ export default function SettingsPanel({
           </button>
         </div>
       )}
+
+      {/* ⓪ 当前生效：三类模型各自实际用的是什么（改完立即可见） */}
+      <div className="card-surface rounded-2xl p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-medium text-ink-2">{t('lane.effectiveTitle')}</p>
+          <span className="text-[11px] text-muted">{t('lane.effectiveHint')}</span>
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          {effective.map((item) => (
+            <div
+              key={item.kind}
+              className={`rounded-xl border p-2.5 ${
+                item.paid ? 'border-warning/30 bg-warning/5' : 'border-rule bg-paper'
+              }`}
+            >
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] text-muted">{t(`lane.kind.${item.kind}`)}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                    item.paid ? 'bg-warning/15 text-warning' : 'bg-success/15 text-success'
+                  }`}
+                >
+                  {item.paid ? t('lane.paidTag') : t('lane.freeTag')}
+                </span>
+              </div>
+              <p className="mt-1 truncate font-mono text-[11px] text-ink" title={item.model}>
+                {item.model || '—'}
+              </p>
+              <p className="mt-0.5 text-[10px] text-muted">
+                {item.provider === 'infistar' ? 'Infistar' : 'Agnes'}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* ① 免费档 Key —— 唯一必填项，位置与改造前一致 */}
       <ApiKeyPanel

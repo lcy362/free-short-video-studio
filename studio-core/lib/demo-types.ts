@@ -96,8 +96,44 @@ export function formatRatioLabel(
   return cap.exactPixels ? translate(ratio.labelKey) : `${translate(ratio.labelKey)} · 720P`;
 }
 
+/** Infistar 视频模型的参数能力（与 Agnes 2.5 不同：秒数 / 分辨率 / 比例）。 */
+export const INFISTAR_VIDEO_CAP: VideoModelCap = {
+  id: 'infistar-video' as VideoModelId,
+  labelKey: 'video.modelInfistar',
+  descKey: 'video.modelInfistarDesc',
+  modes: [
+    { id: 'text', labelKey: 'video.modeText' },
+    { id: 'image', labelKey: 'video.modeImage' },
+    { id: 'keyframe', labelKey: 'video.modeKeyframe' },
+  ],
+  // Infistar 文档：多参考素材走 content[]，首尾帧用 image + last_frame
+  maxRefImages: 4,
+  maxRefAudios: 3,
+  durations: ['5', '6', '8', '10', '12'],
+  ratios: [
+    { value: '16:9', dims: [1280, 720], labelKey: 'landscape' },
+    { value: '9:16', dims: [720, 1280], labelKey: 'portrait' },
+    { value: '1:1', dims: [720, 720], labelKey: 'square' },
+    { value: '4:3', dims: [960, 720], labelKey: 'ratio_4_3' },
+    { value: '3:4', dims: [720, 960], labelKey: 'ratio_3_4' },
+    { value: '21:9', dims: [1680, 720], labelKey: 'ratio_21_9' },
+  ],
+  isV25: false,
+  exactPixels: false,
+  minVersion: '',
+};
+
 export function getModelCap(model: VideoModelId): VideoModelCap {
+  // Infistar 的模型 ID 是任意字符串（用户可手填），不在 VIDEO_MODELS 里。
+  // 必须显式区分，否则会回退到 Agnes 的能力表 → 下拉/时长/比例全按 Agnes 渲染，
+  // 表现为「改了模型没用」。
+  if (isInfistarModelId(model)) return INFISTAR_VIDEO_CAP;
   return VIDEO_MODELS.find((m) => m.id === model) || VIDEO_MODELS[0];
+}
+
+/** 该 ID 是否来自 Infistar（非 Agnes 内置模型）。 */
+export function isInfistarModelId(model: string): boolean {
+  return !!model && !VIDEO_MODELS.some((m) => m.id === model);
 }
 
 export function isV25VideoModel(model: VideoModelId): boolean {

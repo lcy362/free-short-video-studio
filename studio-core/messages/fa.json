@@ -258,7 +258,9 @@
       "advancedSubtitle": "Only needed when you want stronger models — everything free works without it.",
       "inUseNotice": "On paid tier: {kinds}",
       "modelManualPlaceholder": "Or type a model ID directly (e.g. jimeng-video-3.0)",
-      "modelManualHint": "If the model you want is not listed, type its ID — use the exact English ID from the Infistar catalogue, not a display name."
+      "modelManualHint": "If the model you want is not listed, type its ID — use the exact English ID from the Infistar catalogue, not a display name.",
+      "effectiveTitle": "Currently active models",
+      "effectiveHint": "Changes apply immediately — this always shows what is actually used"
     }
   },
   "demo": {
@@ -386,7 +388,9 @@
       "longTaskTitle": "حالت کار طولانی",
       "longTaskHint": "سقف تعداد تلاش با بودجه انتظار تجمعی (پیش‌فرض ۶۰ دقیقه) جایگزین می‌شود. زمان رندر، استوری‌بورد، صدا و چسباندن محاسبه نمی‌شود. با موفقیت پایان می‌یابد.",
       "longTaskMinutes": "بودجه انتظار (دقیقه)",
-      "keyframeRatioHint": "در حالت فریم اول/آخر، نسبت ابعاد از فریم اول پیروی می‌کند، بنابراین این انتخاب بی‌اثر است. برای ویدیوی عمودی، فریم اول عمودی بارگذاری کنید."
+      "keyframeRatioHint": "در حالت فریم اول/آخر، نسبت ابعاد از فریم اول پیروی می‌کند، بنابراین این انتخاب بی‌اثر است. برای ویدیوی عمودی، فریم اول عمودی بارگذاری کنید.",
+      "modelInfistar": "Infistar model",
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
     },
     "download": "دانلود",
     "downloading": "در حال دانلود...",

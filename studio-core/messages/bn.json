@@ -258,7 +258,9 @@
       "advancedSubtitle": "Only needed when you want stronger models — everything free works without it.",
       "inUseNotice": "On paid tier: {kinds}",
       "modelManualPlaceholder": "Or type a model ID directly (e.g. jimeng-video-3.0)",
-      "modelManualHint": "If the model you want is not listed, type its ID — use the exact English ID from the Infistar catalogue, not a display name."
+      "modelManualHint": "If the model you want is not listed, type its ID — use the exact English ID from the Infistar catalogue, not a display name.",
+      "effectiveTitle": "Currently active models",
+      "effectiveHint": "Changes apply immediately — this always shows what is actually used"
     }
   },
   "demo": {
@@ -386,7 +388,9 @@
       "longTaskTitle": "দীর্ঘ কাজের মোড",
       "longTaskHint": "চেষ্টার সীমার বদলে ক্রমপুঞ্জিত অপেক্ষার বাজেট (ডিফল্ট ৬০ মিনিট) ব্যবহৃত হয়। রেন্ডার, স্টোরিবোর্ড, ভয়েস ও জোড়ার সময় গণনা হয় না। সফল হলে শেষ।",
       "longTaskMinutes": "অপেক্ষার বাজেট (মিনিট)",
-      "keyframeRatioHint": "প্রথম/শেষ ফ্রেম মোডে অনুপাত প্রথম ফ্রেম অনুসরণ করে, তাই এই নির্বাচন কাজ করে না। ভার্টিকাল ভিডিওর জন্য ভার্টিকাল প্রথম ফ্রেম আপলোড করুন।"
+      "keyframeRatioHint": "প্রথম/শেষ ফ্রেম মোডে অনুপাত প্রথম ফ্রেম অনুসরণ করে, তাই এই নির্বাচন কাজ করে না। ভার্টিকাল ভিডিওর জন্য ভার্টিকাল প্রথম ফ্রেম আপলোড করুন।",
+      "modelInfistar": "Infistar model",
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
     },
     "download": "ডাউনলোড",
     "downloading": "ডাউনলোড হচ্ছে...",

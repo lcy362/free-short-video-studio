@@ -258,7 +258,9 @@
       "advancedSubtitle": "需要更强的模型时再看这里——不接入也能用全部免费功能。",
       "inUseNotice": "当前走付费：{kinds}",
       "modelManualPlaceholder": "或直接填入模型 ID（如 jimeng-video-3.0）",
-      "modelManualHint": "下拉里没有想要的模型时，直接填它的 ID——用 Infistar 模型广场的英文 ID，不要填中文名或套餐名。"
+      "modelManualHint": "下拉里没有想要的模型时，直接填它的 ID——用 Infistar 模型广场的英文 ID，不要填中文名或套餐名。",
+      "effectiveTitle": "当前生效的模型",
+      "effectiveHint": "改完立刻生效，这里始终显示实际使用的模型"
     }
   },
   "demo": {
@@ -386,7 +388,9 @@
       "longTaskTitle": "长任务模式",
       "longTaskHint": "开启后不再按重试次数封顶，改为累计等待预算（默认 60 分钟）；渲染、分镜、配音、拼接时间不计入，成功即结束。",
       "longTaskMinutes": "累计等待（分钟）",
-      "keyframeRatioHint": "首尾帧模式下画面比例跟随首帧，这里的选择不生效；要竖屏成片请上传竖版首帧。"
+      "keyframeRatioHint": "首尾帧模式下画面比例跟随首帧，这里的选择不生效；要竖屏成片请上传竖版首帧。",
+      "modelInfistar": "Infistar 模型",
+      "modelInfistarDesc": "由 Infistar 网关提供，按量计费；支持文生视频、参考图与首尾帧。"
     },
     "download": "下载",
     "downloading": "下载中...",

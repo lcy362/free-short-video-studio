@@ -258,7 +258,9 @@
       "advancedSubtitle": "Only needed when you want stronger models — everything free works without it.",
       "inUseNotice": "On paid tier: {kinds}",
       "modelManualPlaceholder": "Or type a model ID directly (e.g. jimeng-video-3.0)",
-      "modelManualHint": "If the model you want is not listed, type its ID — use the exact English ID from the Infistar catalogue, not a display name."
+      "modelManualHint": "If the model you want is not listed, type its ID — use the exact English ID from the Infistar catalogue, not a display name.",
+      "effectiveTitle": "Currently active models",
+      "effectiveHint": "Changes apply immediately — this always shows what is actually used"
     }
   },
   "demo": {
@@ -385,7 +387,9 @@
       "longTaskTitle": "Mod tugas panjang",
       "longTaskHint": "Menggantikan had percubaan dengan bajet tunggu terkumpul (60 min lalai). Masa render, papan cerita, suara dan cantuman tidak dikira. Tamat apabila berjaya.",
       "longTaskMinutes": "Bajet tunggu (min)",
-      "keyframeRatioHint": "Dalam mod bingkai pertama/akhir, nisbah aspek mengikut bingkai pertama, jadi pilihan ini tidak berkesan. Muat naik bingkai pertama menegak untuk video menegak."
+      "keyframeRatioHint": "Dalam mod bingkai pertama/akhir, nisbah aspek mengikut bingkai pertama, jadi pilihan ini tidak berkesan. Muat naik bingkai pertama menegak untuk video menegak.",
+      "modelInfistar": "Infistar model",
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
     },
     "download": "Muat Turun",
     "downloading": "Memuat turun...",

@@ -258,7 +258,9 @@
       "advancedSubtitle": "Only needed when you want stronger models — everything free works without it.",
       "inUseNotice": "On paid tier: {kinds}",
       "modelManualPlaceholder": "Or type a model ID directly (e.g. jimeng-video-3.0)",
-      "modelManualHint": "If the model you want is not listed, type its ID — use the exact English ID from the Infistar catalogue, not a display name."
+      "modelManualHint": "If the model you want is not listed, type its ID — use the exact English ID from the Infistar catalogue, not a display name.",
+      "effectiveTitle": "Currently active models",
+      "effectiveHint": "Changes apply immediately — this always shows what is actually used"
     }
   },
   "demo": {
@@ -386,7 +388,9 @@
       "longTaskTitle": "Langetakenmodus",
       "longTaskHint": "Vervangt de pogingslimiet door een cumulatief wachtbudget (standaard 60 min). Rendertijd, storyboard, stem en montage tellen niet mee. Stopt bij succes.",
       "longTaskMinutes": "Wachtbudget (min)",
-      "keyframeRatioHint": "In de modus eerste/laatste frame volgt de beeldverhouding het eerste frame; deze keuze heeft geen effect. Upload een staand eerste frame voor verticale video."
+      "keyframeRatioHint": "In de modus eerste/laatste frame volgt de beeldverhouding het eerste frame; deze keuze heeft geen effect. Upload een staand eerste frame voor verticale video.",
+      "modelInfistar": "Infistar model",
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
     },
     "download": "Downloaden",
     "downloading": "Downloaden...",

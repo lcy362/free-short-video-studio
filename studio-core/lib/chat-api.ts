@@ -2,12 +2,12 @@
 // 用于 LLM 场景拆分，兼容 OpenAI Chat Completions 格式
 
 import { buildSystemPrompt, buildUserPrompt, parseScenesJson } from './prompt-templates';
-import { infistarBase, laneModel, usesInfistar } from './lanes';
+import { AGNES_DEFAULT_MODELS, infistarBase, laneModel, usesInfistar } from './lanes';
 import type { SceneSplitRequest, SceneSplitItem } from '../types';
 
 const AGNES_CHAT_API_URL = 'https://apihub.agnes-ai.com/v1/chat/completions';
 // 文本模型：agnes-2.5-flash（对齐源项目 agnes-video-generator，2026-07 正式上线，无 beta 标记）
-const AGNES_CHAT_MODEL = 'agnes-2.5-flash';
+const AGNES_CHAT_MODEL = AGNES_DEFAULT_MODELS.text;
 
 /** 按当前档位解析 chat 端点与模型（v8.4：付费档打 Infistar，模型由设置决定） */
 function resolveChatTarget(): { url: string; model: string } {

@@ -115,9 +115,7 @@ export function loadKindProviders(): KindProviders {
 
 export function saveKindProviders(next: KindProviders): void {
   safeSet(KIND_PROVIDER_STORAGE, JSON.stringify(next));
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('agnes-lane-change', { detail: next }));
-  }
+  notifyLaneChange(next);
 }
 
 /** 设置某一类的供应商 */
@@ -144,12 +142,15 @@ export function loadLane(): LaneId {
   return saved === 'infistar' ? 'infistar' : DEFAULT_LANE;
 }
 
+/** 广播「供应商 / 模型配置变了」——同页靠自定义事件，跨标签靠 storage 事件 */
+function notifyLaneChange(detail?: unknown): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('agnes-lane-change', { detail }));
+}
+
 export function saveLane(id: LaneId): void {
   safeSet(LANE_STORAGE_KEY, id === 'infistar' ? 'infistar' : '');
-  if (typeof window !== 'undefined') {
-    // 同页其它组件靠自定义事件同步；跨标签页靠 storage 事件
-    window.dispatchEvent(new CustomEvent('agnes-lane-change', { detail: id }));
-  }
+  notifyLaneChange(id);
 }
 
 export function loadInfistarKey(): string {
@@ -158,6 +159,7 @@ export function loadInfistarKey(): string {
 
 export function saveInfistarKey(key: string): void {
   safeSet(INFISTAR_KEY_STORAGE, key.trim());
+  notifyLaneChange();
 }
 
 export function loadInfistarBase(): string {
@@ -167,6 +169,7 @@ export function loadInfistarBase(): string {
 export function saveInfistarBase(base: string): void {
   const value = base.trim().replace(/\/+$/, '');
   safeSet(INFISTAR_BASE_STORAGE, value && value !== DEFAULT_INFISTAR_BASE ? value : '');
+  notifyLaneChange();
 }
 
 export function loadInfistarModels(): Record<'text' | 'image' | 'video', string> {
@@ -188,6 +191,44 @@ export function loadInfistarModels(): Record<'text' | 'image' | 'video', string>
 export function saveInfistarModels(models: Partial<Record<'text' | 'image' | 'video', string>>): void {
   const merged = { ...loadInfistarModels(), ...models };
   safeSet(INFISTAR_MODEL_STORAGE, JSON.stringify(merged));
+  // 必须广播：各面板（VideoPanel / ImagePanel）在变更后重读 laneModel()，
+  // 否则改了模型下拉仍按旧值出片，表现为「改了没用」。
+  notifyLaneChange();
+}
+
+/** Agnes 免费档各类型的默认模型（唯一出处：设置面板展示与各面板取用共用）。 */
+export const AGNES_DEFAULT_MODELS: Record<ModelKind, string> = {
+  text: 'agnes-2.5-flash',
+  image: 'agnes-image-2.1-flash',
+  video: 'agnes-video-2.5-flash',
+};
+
+export interface EffectiveModel {
+  kind: ModelKind;
+  /** 实际生效的模型 ID */
+  model: string;
+  /** 该模型来自哪个供应商 */
+  provider: LaneId;
+  /** 是否付费（Infistar 一律付费；Agnes 侧由调用方按能力表补充） */
+  paid: boolean;
+}
+
+/**
+ * 返回三类模型**当前实际生效**的配置。
+ *
+ * 供设置面板顶部「当前生效」区展示——用户改完模型能立刻看到结果，
+ * 而不是只能从下拉里猜。与各面板实际取值的口径完全一致：
+ * - provider = infistar → 用 Infistar 设置里选的模型；
+ * - provider = agnes → 用 Agnes 默认模型。
+ */
+export function effectiveModels(): EffectiveModel[] {
+  const providers = loadKindProviders();
+  return (['text', 'image', 'video'] as const).map((kind) => {
+    const provider = providers[kind];
+    const paid = provider === 'infistar';
+    const model = paid ? laneModel(kind, provider) : AGNES_DEFAULT_MODELS[kind];
+    return { kind, model, provider, paid };
+  });
 }
 
 /** 当前档位下某一类型应使用的模型 ID */

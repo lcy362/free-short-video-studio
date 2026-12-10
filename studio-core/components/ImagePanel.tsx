@@ -8,7 +8,7 @@ import GenerateButton from './GenerateButton';
 import MediaPreview from './MediaPreview';
 import { SIZE_OPTIONS } from '../lib/demo-types';
 import { fetchWithFailback } from '../lib/api-client';
-import { infistarBase, laneModel, usesInfistar } from '../lib/lanes';
+import { AGNES_DEFAULT_MODELS, infistarBase, laneModel, usesInfistar } from '../lib/lanes';
 import {
   browserOnline,
   classifySubmitStatus,
@@ -27,7 +27,7 @@ import { createLibraryItem, updateLibraryItem } from '../lib/library-store';
 import { useGenerationAbandon } from '../lib/use-generation-abandon';
 import DemoErrorLinks from './DemoErrorLinks';
 
-const AGNES_IMAGE_MODEL = 'agnes-image-2.1-flash';
+const AGNES_IMAGE_MODEL = AGNES_DEFAULT_MODELS.image;
 
 /** 按当前档位取图片模型（付费档由设置决定，免费档固定免费模型） */
 function resolveImageModel(): string {

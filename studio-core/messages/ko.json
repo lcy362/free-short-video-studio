@@ -258,7 +258,9 @@
       "advancedSubtitle": "Only needed when you want stronger models — everything free works without it.",
       "inUseNotice": "On paid tier: {kinds}",
       "modelManualPlaceholder": "Or type a model ID directly (e.g. jimeng-video-3.0)",
-      "modelManualHint": "If the model you want is not listed, type its ID — use the exact English ID from the Infistar catalogue, not a display name."
+      "modelManualHint": "If the model you want is not listed, type its ID — use the exact English ID from the Infistar catalogue, not a display name.",
+      "effectiveTitle": "Currently active models",
+      "effectiveHint": "Changes apply immediately — this always shows what is actually used"
     }
   },
   "demo": {
@@ -385,7 +387,9 @@
       "longTaskTitle": "장시간 작업 모드",
       "longTaskHint": "시도 횟수 상한 대신 누적 대기 예산(기본 60분)을 사용합니다. 렌더링·스토리보드·음성·병합 시간은 예산에 포함되지 않으며 성공하면 종료됩니다.",
       "longTaskMinutes": "누적 대기(분)",
-      "keyframeRatioHint": "첫/마지막 프레임 모드에서는 화면 비율이 첫 프레임을 따르므로 이 선택은 적용되지 않습니다. 세로 영상을 원하면 세로 첫 프레임을 올려 주세요."
+      "keyframeRatioHint": "첫/마지막 프레임 모드에서는 화면 비율이 첫 프레임을 따르므로 이 선택은 적용되지 않습니다. 세로 영상을 원하면 세로 첫 프레임을 올려 주세요.",
+      "modelInfistar": "Infistar model",
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
     },
     "download": "다운로드",
     "downloading": "다운로드 중...",
