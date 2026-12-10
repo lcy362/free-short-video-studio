@@ -252,7 +252,7 @@
       "domainDefault": "默认",
       "domainHint": "全球站（.ai）面向海外访问更稳；国内网络不佳时可切到国内站（.cc）。",
       "whyTitle": "什么时候值得切到 Infistar？",
-      "whyBody": "免费档能覆盖大部分日常需求。当你觉得免费模型的能力不够、又不想换工具时，Infistar 提供 Agnes 之外的一线模型：视频有即梦、可灵、Vidu、豆包 Seedance、通义万相、MiniMax；文本有 GPT、Claude、Gemini、DeepSeek；图像有 GPT Image、Seedream、Qwen Image。一个 Key 全都能调，单价普遍低于官方标价，任务失败全额退回。费用由 Infistar 收取，本站不代收、不加价。",
+      "whyBody": "免费档能覆盖大部分日常需求。当你觉得免费模型的能力不够、又不想换工具时，Infistar 提供 Agnes 之外的一线模型：视频有即梦、可灵、Vidu、豆包 Seedance、通义万相、MiniMax；文本有 GPT、Claude、Gemini、DeepSeek；图像有 GPT Image、Seedream、Qwen Image。一个 Key 全都能调，用法与免费档完全一致。费用由 Infistar 按其标价收取，本站不代收、不加价，也不参与其计费与结算。",
       "inUseLabel": "当前使用：",
       "advancedTitle": "高级：接入 Infistar（付费模型）",
       "advancedSubtitle": "需要更强的模型时再看这里——不接入也能用全部免费功能。",

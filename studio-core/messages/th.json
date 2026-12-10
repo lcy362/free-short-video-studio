@@ -252,7 +252,7 @@
       "domainDefault": "default",
       "domainHint": "The global site (.ai) is more reliable overseas; switch to the mainland site (.cc) if your network struggles with it.",
       "whyTitle": "When is it worth switching to Infistar?",
-      "whyBody": "The free tier covers most everyday needs. When the free models are not capable enough but you do not want to switch tools, Infistar offers first-tier models beyond Agnes: video — Jimeng, Kling, Vidu, Doubao Seedance, Wan, MiniMax; text — GPT, Claude, Gemini, DeepSeek; image — GPT Image, Seedream, Qwen Image. One key calls them all, generally below official list price, and failed tasks are fully refunded. Billed by Infistar — this site does not collect payment or add markup.",
+      "whyBody": "The free tier covers most everyday needs. When the free models are not capable enough but you do not want to switch tools, Infistar offers first-tier models beyond Agnes: video — Jimeng, Kling, Vidu, Doubao Seedance, Wan, MiniMax; text — GPT, Claude, Gemini, DeepSeek; image — GPT Image, Seedream, Qwen Image. One key calls them all, with exactly the same workflow as the free tier. Charges are billed by Infistar at their published prices; this site does not collect payment, add markup, or take part in billing or settlement.",
       "inUseLabel": "In use:",
       "advancedTitle": "Advanced: connect Infistar (paid models)",
       "advancedSubtitle": "Only needed when you want stronger models — everything free works without it.",
