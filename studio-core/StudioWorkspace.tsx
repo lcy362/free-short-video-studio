@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import ApiKeyPanel, { useApiKey } from './ApiKeyPanel';
-import LanePanel from './LanePanel';
+import SettingsPanel from './SettingsPanel';
 import {
   isInfistarReady,
   laneApiKey,
@@ -71,7 +71,6 @@ export default function StudioWorkspace({
   const apiKey = laneApiKey(agnesKey, lane);
   // v8.5：三个面板共用一份 Key，但「是否需要 Key」按各自类型判定
   const hasKey = kinds.video === 'infistar' ? isInfistarReady() : agnesHasKey;
-  const agnesKeyVisible = kinds.text === 'agnes' || kinds.image === 'agnes' || kinds.video === 'agnes';
 
   // 域名偏好从 localStorage 恢复（SSR 后水合，避免不一致）
   useEffect(() => {
@@ -108,21 +107,15 @@ export default function StudioWorkspace({
       {/* 作品库：独立于三个 tab 的统一任务记录（有记录时才出现） */}
       <LibraryPanel onResumeProject={() => handleTabChange('creative')} />
 
-      {/* 模型档位：免费档 Agnes / 付费档 Infistar（付费必须显式标注） */}
-      <LanePanel onLaneChange={setLane} />
-
-      {/* 免费档的 API Key / 域名：三个模式共用一份设置。
-          付费档下不显示——两档各管各的 Key，避免「付费档却看到 Agnes Key 已保存」的歧义。 */}
-      {agnesKeyVisible && (
-        <ApiKeyPanel
-          apiKey={agnesKey}
-          hasKey={agnesHasKey}
-          saveKey={saveKey}
-          clearKey={clearKey}
-          domain={domain}
-          onDomainChange={handleDomainChange}
-        />
-      )}
+      {/* 统一设置面板：默认只露「免费 Key」，Infistar 收在高级里（v8.6） */}
+      <SettingsPanel
+        apiKey={agnesKey}
+        hasKey={agnesHasKey}
+        saveKey={saveKey}
+        clearKey={clearKey}
+        domain={domain}
+        onDomainChange={handleDomainChange}
+      />
 
       <div
         className="card-surface rounded-2xl p-6 sm:p-8"
