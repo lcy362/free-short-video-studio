@@ -36,7 +36,7 @@ function resolveImageModel(): string {
 
 type Status = 'idle' | 'generating' | 'completed' | 'error';
 
-export default function TextToImage({ apiKey }: Readonly<{ apiKey: string }>) {
+export default function TextToImage({ apiKey, onFirstSuccess }: Readonly<{ apiKey: string; onFirstSuccess?: () => void }>) {
   const t = useTranslations('demo');
   const locale = useLocale();
   const messages = useMessages() as any;
@@ -149,6 +149,8 @@ export default function TextToImage({ apiKey }: Readonly<{ apiKey: string }>) {
 
       setResultUrl(imageUrl);
       setStatus('completed');
+      // v8.3.0：首次成功出图 → 通知外层弹一次 Infistar 介绍
+      onFirstSuccess?.();
       updateLibraryItem(libraryItemIdRef.current, { status: 'completed', mediaUrl: imageUrl });
       trackGenerationSuccess({
         tab: 'image',

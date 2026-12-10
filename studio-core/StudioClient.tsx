@@ -143,6 +143,7 @@ export default function StudioClient({
   hasKey: hasKeyProp,
   domain: domainProp,
   onDomainChange,
+  onFirstSuccess,
 }: Readonly<{
   /**
    * true = 被 StudioWorkspace 三 tab 工作台内嵌：
@@ -153,6 +154,8 @@ export default function StudioClient({
   hasKey?: boolean;
   domain?: AgnesDomainId;
   onDomainChange?: (id: AgnesDomainId) => void;
+  /** v8.3.0：任意类型首次成功出片时通知外层（用于一次性介绍弹窗） */
+  onFirstSuccess?: () => void;
 }> = {}) {
   const t = useTranslations('studio');
   const locale = useLocale();
@@ -663,6 +666,8 @@ export default function StudioClient({
 
       metaRef.current.phase = 'completed';
       setPhase('completed');
+      // v8.3.0：多镜成片首次成功 → 通知外层弹一次 Infistar 介绍
+      onFirstSuccess?.();
       trackGenerationSuccess({
         tab: 'creative',
         model,

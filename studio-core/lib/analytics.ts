@@ -165,6 +165,39 @@ export function trackApiKeyGuideClick(p: { from: 'panel' } = { from: 'panel' }):
   trackEvent('api_key_guide_click', { surface: currentSurface(), from: p.from });
 }
 
+/**
+ * Infistar 合作位点击（v8.3.0）。
+ *
+ * placement 区分三处落点，用来判断哪一处的导流真的有效：
+ *   home_banner —— 首页赞助位整张横幅
+ *   home_point  —— 首页赞助位里「专属链接」行内链接
+ *   home_cta    —— 首页赞助位底部按钮
+ *   settings    —— 工作台设置区「去注册」
+ *   intro_modal —— 生成成功后的介绍弹窗
+ *
+ * ⚠️ 真正的转化（注册 / 消费）以 Infistar 后台的专属参数统计为准，
+ * 这里只衡量我方页面的点击率。
+ */
+export function trackPartnerClick(p: {
+  placement: 'home_banner' | 'home_point' | 'home_cta' | 'settings' | 'intro_modal';
+  target?: 'register' | 'settings';
+}): void {
+  trackEvent('partner_click', {
+    partner: 'infistar',
+    placement: p.placement,
+    ...(p.target ? { click_target: p.target } : {}),
+  });
+}
+
+/** Infistar 介绍弹窗的曝光 / 关闭（一次性弹窗，衡量打扰程度） */
+export function trackPartnerIntro(p: { action: 'shown' | 'dismiss' | 'click'; target?: string }): void {
+  trackEvent('partner_intro', {
+    partner: 'infistar',
+    intro_action: p.action,
+    ...(p.target ? { click_target: p.target } : {}),
+  });
+}
+
 /** 留存相关动作：作品库操作、收藏引导、「再来一个」 */
 export type RetentionAction =
   | 'bookmark_nudge_shown'

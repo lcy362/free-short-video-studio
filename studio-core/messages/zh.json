@@ -260,7 +260,14 @@
       "modelManualPlaceholder": "或直接填入模型 ID（如 jimeng-video-3.0）",
       "modelManualHint": "下拉里没有想要的模型时，直接填它的 ID——用 Infistar 模型广场的英文 ID，不要填中文名或套餐名。",
       "effectiveTitle": "当前生效的模型",
-      "effectiveHint": "改完立刻生效，这里始终显示实际使用的模型"
+      "effectiveHint": "改完立刻生效，这里始终显示实际使用的模型",
+      "introTitle": "现在支持更强的视频模型了",
+      "introSubtitle": "来自 Infistar · 第三方付费，可选",
+      "introBody": "我们与 Infistar 合作，新增了 Agnes 之外的一线模型：视频有即梦、可灵、Vidu、豆包 Seedance、通义万相、MiniMax；文本有 GPT、Claude、Gemini、DeepSeek；图像有 GPT Image、Seedream、Qwen Image。一个 Key 全都能调，用法与免费档完全一致，文本 / 图像 / 视频可分别选择。",
+      "introFree": "本站与工具依然完全免费，Agnes 免费档与所有既有功能不受任何影响；不填 Infistar 的 Key 也能照常用。费用由 Infistar 按其标价收取，本站不代收、不加价。",
+      "introGoSettings": "去设置里看看",
+      "introGoRegister": "通过专属链接注册（送 ¥5）",
+      "introLater": "以后再说"
     }
   },
   "demo": {

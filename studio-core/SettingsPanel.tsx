@@ -26,6 +26,7 @@ import {
   type ModelKind,
 } from './lib/lanes';
 import { AGNES_DOMAINS, type AgnesDomainId } from './lib/api-domains';
+import { trackPartnerClick } from './lib/analytics';
 
 /**
  * 统一设置面板（v8.6 重设计）
@@ -307,6 +308,7 @@ export default function SettingsPanel({
                   target="_blank"
                   rel="sponsored noopener noreferrer"
                   className="text-accent underline underline-offset-2"
+                  onClick={() => trackPartnerClick({ placement: 'settings' })}
                 >
                   {t('lane.register')}
                 </a>

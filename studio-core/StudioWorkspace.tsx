@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import ApiKeyPanel, { useApiKey } from './ApiKeyPanel';
 import SettingsPanel from './SettingsPanel';
+import InfistarIntroModal from './InfistarIntroModal';
 import {
   isInfistarReady,
   laneApiKey,
@@ -57,6 +58,8 @@ export default function StudioWorkspace({
   // v8.4：模型档位（免费档 Agnes / 付费档 Infistar）。两档各存各的 Key，
   // 任何时刻只有当前档位的 Key 会被传给下面三个面板。
   const [lane, setLane] = useState<LaneId>('agnes');
+  // v8.3.0：任意类型首次成功出片 → 弹一次 Infistar 介绍（组件内部再做准入判断）
+  const [introOpen, setIntroOpen] = useState(false);
   const [kinds, setKinds] = useState<KindProviders>({
     text: 'agnes', image: 'agnes', video: 'agnes',
   });
@@ -102,6 +105,7 @@ export default function StudioWorkspace({
 
   return (
     <div className="space-y-6">
+      <InfistarIntroModal open={introOpen} onClose={() => setIntroOpen(false)} />
       <StudioTabs active={tab} onChange={handleTabChange} />
 
       {/* 作品库：独立于三个 tab 的统一任务记录（有记录时才出现） */}
@@ -124,7 +128,7 @@ export default function StudioWorkspace({
         aria-labelledby="studio-tab-image"
         hidden={tab !== 'image'}
       >
-        <ImagePanel apiKey={apiKey} />
+        <ImagePanel apiKey={apiKey} onFirstSuccess={() => setIntroOpen(true)} />
       </div>
 
       <div
@@ -134,7 +138,7 @@ export default function StudioWorkspace({
         aria-labelledby="studio-tab-simple"
         hidden={tab !== 'simple'}
       >
-        <VideoPanel apiKey={apiKey} />
+        <VideoPanel apiKey={apiKey} onFirstSuccess={() => setIntroOpen(true)} />
       </div>
 
       {/* 创意视频：复用原 StudioClient（embedded = 隐藏它自带的 Key 面板与未填 Key 提示） */}
@@ -145,6 +149,7 @@ export default function StudioWorkspace({
           hasKey={hasKey}
           domain={domain}
           onDomainChange={handleDomainChange}
+          onFirstSuccess={() => setIntroOpen(true)}
         />
       </div>
     </div>

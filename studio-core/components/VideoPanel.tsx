@@ -162,7 +162,7 @@ async function requestSubmitOnce(
   }
 }
 
-export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
+export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKey: string; onFirstSuccess?: () => void }>) {
   const t = useTranslations('demo');
   const locale = useLocale();
   const [model, setModel] = useState<VideoModelId>(DEFAULT_VIDEO_MODEL);
@@ -371,6 +371,8 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
 
   // 成功出片的统一出口：写作品库 + 上报成功率分子（分母是 demo_video_start）
   const reportSuccess = useCallback((videoUrl: string) => {
+    // v8.3.0：首次成功出片 → 通知外层弹一次 Infistar 介绍（外层会再做准入判断）
+    onFirstSuccess?.();
     updateLibraryItem(libraryItemIdRef.current, { status: 'completed', mediaUrl: videoUrl });
     trackGenerationSuccess({
       tab: 'simple',
@@ -380,7 +382,7 @@ export default function TextToVideo({ apiKey }: Readonly<{ apiKey: string }>) {
         : 0,
       retry_count: Math.max(0, attemptsRef.current - 1),
     });
-  }, [effectiveModel]);
+  }, [effectiveModel, onFirstSuccess]);
 
   // 单次状态查询（不含调度），供轮询与「超时终查」复用（W2）
   const queryStatus = useCallback(
