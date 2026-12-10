@@ -212,15 +212,15 @@
       "bookmarkCopyHint": "Tampal di bar alamat, kemudian tekan {key} untuk simpan."
     },
     "lane": {
-      "title": "Model tier",
-      "hint": "Both tiers work exactly the same way — switching only changes where the models come from; the workflow and buttons stay unchanged.",
+      "title": "Model provider",
+      "hint": "Text, image and video each pick their own provider. Everything else stays identical — switching only changes where the models come from.",
       "freeName": "Free · Agnes",
       "freeTag": "Free",
       "freeDesc": "Works out of the box. No payment, no credit card.",
       "paidName": "Paid · Infistar",
       "paidTag": "Paid",
-      "paidDesc": "Third-party paid models. Bring your own API key; billed by usage.",
-      "freeNotice": "The paid tier only affects new tasks. This site and the free Agnes tier are completely unaffected — you can use every free feature without an Infistar key.",
+      "paidDesc": "Infistar is a third-party paid gateway: bring your own API key, billed by usage.",
+      "freeNotice": "The paid tier only affects the model type you switch. This site and the free Agnes tier are completely unaffected — every free feature works without an Infistar key.",
       "current": "current",
       "notConnected": "not connected",
       "connected": "connected",
@@ -250,7 +250,10 @@
       },
       "resetFree": "Switch all back to free",
       "domainDefault": "default",
-      "domainHint": "The global site (.ai) is more reliable overseas; switch to the mainland site (.cc) if your network struggles with it."
+      "domainHint": "The global site (.ai) is more reliable overseas; switch to the mainland site (.cc) if your network struggles with it.",
+      "whyTitle": "When is it worth switching to Infistar?",
+      "whyBody": "The free tier covers most everyday needs. When the free models are not capable enough but you do not want to switch tools, Infistar offers first-tier models beyond Agnes: video — Jimeng, Kling, Vidu, Doubao Seedance, Wan, MiniMax; text — GPT, Claude, Gemini, DeepSeek; image — GPT Image, Seedream, Qwen Image. One key calls them all, generally below official list price, and failed tasks are fully refunded. Billed by Infistar — this site does not collect payment or add markup.",
+      "inUseLabel": "In use:"
     }
   },
   "demo": {

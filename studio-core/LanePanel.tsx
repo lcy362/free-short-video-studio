@@ -154,6 +154,12 @@ export default function LanePanel({
         <span className="chip shrink-0">{lane === 'infistar' ? t('lane.paidName') : t('lane.freeName')}</span>
       </div>
 
+      {/* 为什么值得切到 Infistar —— 与工具本体的供应商说明保持同一口径 */}
+      <div className="mt-3 rounded-xl border border-rule bg-paper-3/50 p-3">
+        <p className="text-xs font-semibold text-ink">{t('lane.whyTitle')}</p>
+        <p className="mt-1 text-[11px] leading-relaxed text-muted">{t('lane.whyBody')}</p>
+      </div>
+
       {/* v8.5：三类分别选供应商（文本/图像/视频互不影响） */}
       <div className="mt-3 space-y-2">
         {(['text', 'image', 'video'] as const).map((kind) => {
