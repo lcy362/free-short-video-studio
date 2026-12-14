@@ -397,7 +397,8 @@
       "longTaskMinutes": "Bekleme bütçesi (dk)",
       "keyframeRatioHint": "İlk/son kare modunda en-boy oranı ilk kareyi izler; bu seçim etkili olmaz. Dikey video için dikey ilk kare yükleyin.",
       "modelInfistar": "Infistar model",
-      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame.",
+      "resolution": "Resolution"
     },
     "download": "İndir",
     "downloading": "İndiriliyor...",

@@ -26,7 +26,9 @@ import {
   type VideoRatio,
 } from '../lib/demo-types';
 import { fetchWithFailback } from '../lib/api-client';
-import { laneModel, loadKindProviders, subscribeLane, usesInfistar } from '../lib/lanes';
+import {
+  infistarBase, laneModel, loadKindProviders, subscribeLane, usesInfistar,
+} from '../lib/lanes';
 import { buildVideoSubmitPayload } from '../lib/submit-payload';
 import {
   trackApiKeyPanelFocus,
@@ -98,6 +100,9 @@ function extractVideoUrl(data: any): string | null {
     || data?.data?.url
     || data?.result?.video_url
     || data?.result?.url
+    // v8.6：Infistar REST 端点把成品地址放在 metadata.url
+    || data?.metadata?.url
+    || data?.metadata?.video_url
     || null;
   if (!videoUrl) return null;
   return videoUrl.startsWith('http://') || videoUrl.startsWith('https://') ? videoUrl : null;
@@ -136,20 +141,22 @@ async function requestSubmitOnce(
   payload: Record<string, unknown>,
   apiKey: string,
   locale: string,
+  paid: boolean,
 ): Promise<SubmitOutcome> {
   try {
-    const resp = await fetchWithFailback(
-      '/v1/videos',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify(payload),
+    const init: RequestInit = {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
       },
-      locale,
-    );
+      body: JSON.stringify(payload),
+    };
+    // v8.6：付费档必须直连 Infistar 网关；此前固定走 Agnes 域名，
+    // 即使请求体正确也会打到错误的上游。
+    const resp = await (paid
+      ? fetch(`${infistarBase()}/v1/videos`, init)
+      : fetchWithFailback('/v1/videos', init, locale));
     let data: unknown;
     try {
       data = await resp.json();
@@ -193,11 +200,17 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
     if (prefill) setPrompt(prefill);
   }, []);
   const [duration, setDuration] = useState('5');
+  // v8.6：Infistar 分辨率自由输入（各模型支持档位不同，不套 Agnes 枚举）
+  const [resolution, setResolution] = useState('720p');
   const [ratio, setRatio] = useState<VideoRatio>('16:9');
   const [refImages, setRefImages] = useState<RefImageItem[]>([]);
   const [frames, setFrames] = useState<RefImageItem[]>([]);
   // 参考音频槽位：带稳定 id 的 [{id, url}]，避免用数组下标当 key
   const [audioSlots, setAudioSlots] = useState<AudioSlot[]>(() => [newAudioSlot()]);
+  // v8.6：切到付费档时补一个该网关的默认分辨率；空值会由请求体回退 720p
+  useEffect(() => {
+    if (lane === 'infistar' && !resolution.trim()) setResolution('720p');
+  }, [lane, resolution]);
   const [status, setStatus] = useState<Status>('idle');
   const [progress, setProgress] = useState(0);
   const [resultUrl, setResultUrl] = useState('');
@@ -387,18 +400,21 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
   // 单次状态查询（不含调度），供轮询与「超时终查」复用（W2）
   const queryStatus = useCallback(
     async (id: string) => {
-      // 2.5 系列轮询需带 model_name
-      const modelParam = `&model_name=${encodeURIComponent(effectiveModel)}`;
-      const resp = await fetchWithFailback(
-        `/agnesapi?video_id=${encodeURIComponent(id)}${modelParam}`,
-        { headers: { Authorization: `Bearer ${apiKey}` } },
-        locale,
-      );
+      const paid = lane === 'infistar';
+      const init = { headers: { Authorization: `Bearer ${apiKey}` } };
+      // v8.6：付费档只有 REST 端点（GET /v1/videos/{id}），且必须直连 Infistar；
+      // 免费档继续走 Agnes 老网关（2.5 系列需带 model_name）。
+      const path = paid
+        ? `${infistarBase()}/v1/videos/${encodeURIComponent(id)}`
+        : `/agnesapi?video_id=${encodeURIComponent(id)}&model_name=${encodeURIComponent(effectiveModel)}`;
+      const resp = await (paid
+        ? fetch(path, init)
+        : fetchWithFailback(path, init, locale));
       if (!resp.ok) return { ok: false as const, httpStatus: resp.status, data: null };
       const data = await resp.json();
       return { ok: true as const, httpStatus: resp.status, data };
     },
-    [apiKey, locale, effectiveModel],
+    [apiKey, lane, locale, effectiveModel],
   );
 
   /**
@@ -565,7 +581,7 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
     async (payload: Record<string, unknown>): Promise<void> => {
       const run = runRef.current;
       attemptsRef.current += 1;
-      const outcome = await requestSubmitOnce(payload, apiKey, locale);
+      const outcome = await requestSubmitOnce(payload, apiKey, locale, lane === 'infistar');
       if (abortRef.current) return;
 
       if (outcome.kind === 'submitted') {
@@ -619,7 +635,7 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
       if (abortRef.current) return;
       return submitLoop(payload);
     },
-    [apiKey, beginPolling, finishSubmitError, finishWithError, locale, resetRetryUi, t, wait],
+    [apiKey, beginPolling, finishSubmitError, finishWithError, lane, locale, resetRetryUi, t, wait],
   );
 
   /** 把参考音频输入收敛为合法 URL 列表（≤ 模型上限） */
@@ -629,7 +645,7 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
       .filter((u) => u.length > 0 && isHttpUrl(u))
       .slice(0, caps.maxRefAudios);
 
-  /** 组装 /v1/videos 请求体（2.5 协议：mode / seconds / size / aspect_ratio + 素材） */
+  /** 组装 /v1/videos 请求体（Agnes 2.5 或 Infistar 协议，由 lane 决定） */
   const buildSubmitPayload = (): Record<string, unknown> => buildVideoSubmitPayload({
     model: effectiveModel,
     prompt,
@@ -640,6 +656,8 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
     audios: collectAudioUrls(),
     firstFrame: frames[0]?.dataUrl,
     lastFrame: frames[1]?.dataUrl,
+    lane,
+    resolution,
   });
 
   /** 清空上一次运行的展示状态 */
@@ -968,13 +986,29 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <SelectorGroup
-          label={t('video.duration')}
-          options={durationOptions}
-          value={duration}
-          onChange={setDuration}
-          disabled={isBusy}
-        />
+        {lane === 'infistar' ? (
+          <div>
+            <span className="block text-sm font-medium text-ink-2">{t('video.duration')}</span>
+            <input
+              type="number"
+              min={1}
+              max={60}
+              step={1}
+              value={duration}
+              disabled={isBusy}
+              onChange={(e) => setDuration(e.target.value)}
+              className="mt-1.5 w-full px-3 py-2 text-sm rounded-lg bg-paper border border-rule text-ink placeholder:text-muted focus:border-accent outline-none disabled:opacity-50"
+            />
+          </div>
+        ) : (
+          <SelectorGroup
+            label={t('video.duration')}
+            options={durationOptions}
+            value={duration}
+            onChange={setDuration}
+            disabled={isBusy}
+          />
+        )}
         <SelectorGroup
           label={t('video.ratio')}
           options={ratioOptions}
@@ -983,6 +1017,23 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
           disabled={isBusy}
         />
       </div>
+
+      {/* v8.6：Infistar 各模型分辨率口径不同（720p / 480p / 768p / 1920*1080…），
+          改为自由输入，由上游按所选模型判定；空值回退 720p。 */}
+      {lane === 'infistar' && (
+        <div>
+          <span className="block text-sm font-medium text-ink-2">{t('video.resolution')}</span>
+          <input
+            type="text"
+            value={resolution}
+            disabled={isBusy}
+            onChange={(e) => setResolution(e.target.value)}
+            placeholder="720p / 1080p / 480p / 768p / 2k / 1920*1080"
+            aria-label={t('video.resolution')}
+            className="mt-1.5 w-full px-3 py-2 text-sm rounded-lg bg-paper border border-rule text-ink placeholder:text-muted focus:border-accent outline-none disabled:opacity-50"
+          />
+        </div>
+      )}
 
       {/* keyframe 模式比例由首帧决定：上游拒绝 aspect_ratio，必须提前讲清，
           否则用户选了竖屏却拿到方形成片会以为是 bug（历史投诉即此）。 */}
@@ -1065,7 +1116,7 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
       {status === 'generating' && (
         <ProgressBar
           progress={progress}
-          estimatedMinutes={Number(duration)}
+          estimatedMinutes={Number(duration) || 5}
           pollCount={pollCount}
           elapsedSeconds={elapsedSeconds}
           lastPollStatus={lastPollStatus}

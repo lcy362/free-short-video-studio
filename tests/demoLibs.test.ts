@@ -10,6 +10,7 @@ import {
 import { fetchWithFailback } from '@/studio-core/lib/api-client';
 import {
   DEFAULT_VIDEO_MODEL,
+  INFISTAR_VIDEO_CAP,
   SIZE_OPTIONS,
   VIDEO_MODELS,
   formatRatioLabel,
@@ -201,9 +202,10 @@ describe('demo-types', () => {
     expect(formatRatioLabel({ ...cap, exactPixels: true }, { labelKey: 'landscape' }, t)).toBe('T:landscape');
   });
 
-  it('getModelCap 命中已知模型，未知模型回退到第一个', () => {
+  it('getModelCap 命中已知模型，未知模型按 Infistar 档处理', () => {
     expect(getModelCap('agnes-video-2.5-flash').id).toBe('agnes-video-2.5-flash');
-    expect(getModelCap('unknown-model' as VideoModelId).id).toBe('agnes-video-2.5-flash');
+    // Infistar 模型 ID 是任意字符串（用户可手填），不能回退成 Agnes 能力表
+    expect(getModelCap('unknown-model' as VideoModelId).id).toBe(INFISTAR_VIDEO_CAP.id);
     expect(isV25VideoModel('agnes-video-2.5-flash')).toBe(true);
   });
 });

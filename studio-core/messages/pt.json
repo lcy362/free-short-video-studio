@@ -397,7 +397,8 @@
       "longTaskMinutes": "Orçamento de espera (min)",
       "keyframeRatioHint": "No modo primeiro/último quadro, a proporção segue o primeiro quadro, então esta seleção não tem efeito. Envie um primeiro quadro vertical para vídeo vertical.",
       "modelInfistar": "Infistar model",
-      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame.",
+      "resolution": "Resolution"
     },
     "download": "Baixar",
     "downloading": "Baixando...",

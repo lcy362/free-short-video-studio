@@ -397,7 +397,8 @@
       "longTaskMinutes": "Ngân sách chờ (phút)",
       "keyframeRatioHint": "Ở chế độ khung đầu/cuối, tỉ lệ khung hình theo khung đầu nên lựa chọn này không có tác dụng. Hãy tải khung đầu dọc nếu muốn video dọc.",
       "modelInfistar": "Infistar model",
-      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame.",
+      "resolution": "Resolution"
     },
     "download": "Tải xuống",
     "downloading": "Đang tải xuống...",

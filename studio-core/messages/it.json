@@ -397,7 +397,8 @@
       "longTaskMinutes": "Budget di attesa (min)",
       "keyframeRatioHint": "In modalità primo/ultimo fotogramma le proporzioni seguono il primo fotogramma: questa scelta non ha effetto. Carica un primo fotogramma verticale per un video verticale.",
       "modelInfistar": "Infistar model",
-      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame.",
+      "resolution": "Resolution"
     },
     "download": "Scarica",
     "downloading": "Scaricamento...",

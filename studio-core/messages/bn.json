@@ -397,7 +397,8 @@
       "longTaskMinutes": "অপেক্ষার বাজেট (মিনিট)",
       "keyframeRatioHint": "প্রথম/শেষ ফ্রেম মোডে অনুপাত প্রথম ফ্রেম অনুসরণ করে, তাই এই নির্বাচন কাজ করে না। ভার্টিকাল ভিডিওর জন্য ভার্টিকাল প্রথম ফ্রেম আপলোড করুন।",
       "modelInfistar": "Infistar model",
-      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame.",
+      "resolution": "Resolution"
     },
     "download": "ডাউনলোড",
     "downloading": "ডাউনলোড হচ্ছে...",

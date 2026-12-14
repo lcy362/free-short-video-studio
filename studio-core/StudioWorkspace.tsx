@@ -72,6 +72,9 @@ export default function StudioWorkspace({
     return subscribeLane(sync);
   }, []);
   const apiKey = laneApiKey(agnesKey, lane);
+  // v8.6：视频这类可能单独切到 Infistar（v8.5 per-kind providers），
+  // 面板必须拿到与该类供应商匹配的 Key，否则会拿 Agnes Key 打 Infistar 网关。
+  const videoApiKey = kinds.video === 'infistar' ? laneApiKey(agnesKey, 'infistar') : agnesKey;
   // v8.5：三个面板共用一份 Key，但「是否需要 Key」按各自类型判定
   const hasKey = kinds.video === 'infistar' ? isInfistarReady() : agnesHasKey;
 
@@ -138,7 +141,7 @@ export default function StudioWorkspace({
         aria-labelledby="studio-tab-simple"
         hidden={tab !== 'simple'}
       >
-        <VideoPanel apiKey={apiKey} onFirstSuccess={() => setIntroOpen(true)} />
+        <VideoPanel apiKey={videoApiKey} onFirstSuccess={() => setIntroOpen(true)} />
       </div>
 
       {/* 创意视频：复用原 StudioClient（embedded = 隐藏它自带的 Key 面板与未填 Key 提示） */}

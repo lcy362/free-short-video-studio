@@ -397,7 +397,8 @@
       "longTaskMinutes": "累计等待（分钟）",
       "keyframeRatioHint": "首尾帧模式下画面比例跟随首帧，这里的选择不生效；要竖屏成片请上传竖版首帧。",
       "modelInfistar": "Infistar 模型",
-      "modelInfistarDesc": "由 Infistar 网关提供，按量计费；支持文生视频、参考图与首尾帧。"
+      "modelInfistarDesc": "由 Infistar 网关提供，按量计费；支持文生视频、参考图与首尾帧。",
+      "resolution": "分辨率"
     },
     "download": "下载",
     "downloading": "下载中...",

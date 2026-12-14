@@ -396,7 +396,8 @@
       "longTaskMinutes": "Бюджет ожидания (мин)",
       "keyframeRatioHint": "В режиме первого/последнего кадра пропорции следуют первому кадру, этот выбор не действует. Для вертикального видео загрузите вертикальный первый кадр.",
       "modelInfistar": "Infistar model",
-      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame.",
+      "resolution": "Resolution"
     },
     "download": "Скачать",
     "downloading": "Загрузка...",

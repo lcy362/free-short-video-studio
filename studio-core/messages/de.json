@@ -397,7 +397,8 @@
       "longTaskMinutes": "Wartebudget (Min.)",
       "keyframeRatioHint": "Im Erst-/Letztbild-Modus folgt das Seitenverhältnis dem ersten Bild; diese Auswahl wirkt nicht. Lade für ein Hochformatvideo ein hochformatiges erstes Bild hoch.",
       "modelInfistar": "Infistar model",
-      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame.",
+      "resolution": "Resolution"
     },
     "download": "Herunterladen",
     "downloading": "Wird heruntergeladen...",

@@ -396,7 +396,8 @@
       "longTaskMinutes": "累計待機（分）",
       "keyframeRatioHint": "開始・終了フレームモードでは画面比は開始フレームに従うため、この選択は反映されません。縦動画にしたい場合は縦向きの開始フレームをアップロードしてください。",
       "modelInfistar": "Infistar model",
-      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame.",
+      "resolution": "Resolution"
     },
     "download": "ダウンロード",
     "downloading": "ダウンロード中...",

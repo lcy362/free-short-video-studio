@@ -396,7 +396,8 @@
       "longTaskMinutes": "누적 대기(분)",
       "keyframeRatioHint": "첫/마지막 프레임 모드에서는 화면 비율이 첫 프레임을 따르므로 이 선택은 적용되지 않습니다. 세로 영상을 원하면 세로 첫 프레임을 올려 주세요.",
       "modelInfistar": "Infistar model",
-      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame.",
+      "resolution": "Resolution"
     },
     "download": "다운로드",
     "downloading": "다운로드 중...",

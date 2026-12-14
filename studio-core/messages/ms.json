@@ -396,7 +396,8 @@
       "longTaskMinutes": "Bajet tunggu (min)",
       "keyframeRatioHint": "Dalam mod bingkai pertama/akhir, nisbah aspek mengikut bingkai pertama, jadi pilihan ini tidak berkesan. Muat naik bingkai pertama menegak untuk video menegak.",
       "modelInfistar": "Infistar model",
-      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame.",
+      "resolution": "Resolution"
     },
     "download": "Muat Turun",
     "downloading": "Memuat turun...",

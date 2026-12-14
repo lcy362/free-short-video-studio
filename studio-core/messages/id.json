@@ -396,7 +396,8 @@
       "longTaskMinutes": "Anggaran tunggu (menit)",
       "keyframeRatioHint": "Dalam mode frame awal/akhir, rasio aspek mengikuti frame awal, jadi pilihan ini tidak berlaku. Unggah frame awal vertikal untuk video vertikal.",
       "modelInfistar": "Infistar model",
-      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame.",
+      "resolution": "Resolution"
     },
     "download": "Unduh",
     "downloading": "Mengunduh...",

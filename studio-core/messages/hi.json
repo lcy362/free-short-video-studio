@@ -397,7 +397,8 @@
       "longTaskMinutes": "प्रतीक्षा बजट (मिनट)",
       "keyframeRatioHint": "प्रथम/अंतिम फ़्रेम मोड में पहलू अनुपात पहले फ़्रेम का अनुसरण करता है, इसलिए यह चयन लागू नहीं होता। वर्टिकल वीडियो के लिए वर्टिकल पहला फ़्रेम अपलोड करें।",
       "modelInfistar": "Infistar model",
-      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame.",
+      "resolution": "Resolution"
     },
     "download": "डाउनलोड करें",
     "downloading": "डाउनलोड हो रहा है...",

@@ -397,7 +397,8 @@
       "longTaskMinutes": "انتظار بجٹ (منٹ)",
       "keyframeRatioHint": "فریم اول/آخر موڈ میں پہلو تناسب پہلی فریم کی پیروی کرتا ہے، اس لیے یہ انتخاب اثر نہیں رکھتا۔ عمودی ویڈیو کے لیے عمودی پہلی فریم اپ لوڈ کریں۔",
       "modelInfistar": "Infistar model",
-      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame.",
+      "resolution": "Resolution"
     },
     "download": "ڈاؤن لوڈ",
     "downloading": "ڈاؤن لوڈ ہو رہا ہے...",

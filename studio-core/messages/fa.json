@@ -397,7 +397,8 @@
       "longTaskMinutes": "بودجه انتظار (دقیقه)",
       "keyframeRatioHint": "در حالت فریم اول/آخر، نسبت ابعاد از فریم اول پیروی می‌کند، بنابراین این انتخاب بی‌اثر است. برای ویدیوی عمودی، فریم اول عمودی بارگذاری کنید.",
       "modelInfistar": "Infistar model",
-      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame.",
+      "resolution": "Resolution"
     },
     "download": "دانلود",
     "downloading": "در حال دانلود...",

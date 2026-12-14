@@ -397,7 +397,8 @@
       "longTaskMinutes": "Badyet sa paghihintay (min)",
       "keyframeRatioHint": "Sa mode na first/last frame, sinusunod ng aspect ratio ang first frame, kaya walang epekto ang pagpiling ito. Mag-upload ng portrait na first frame para sa vertical na video.",
       "modelInfistar": "Infistar model",
-      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame.",
+      "resolution": "Resolution"
     },
     "download": "I-download",
     "downloading": "Dini-download...",

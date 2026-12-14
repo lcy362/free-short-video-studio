@@ -397,7 +397,8 @@
       "longTaskMinutes": "ميزانية الانتظار (دقيقة)",
       "keyframeRatioHint": "في وضع الإطار الأول/الأخير تتبع الأبعاد الإطار الأول، لذا لا يؤثر هذا الاختيار. ارفع إطارًا أول رأسيًا للحصول على فيديو رأسي.",
       "modelInfistar": "Infistar model",
-      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame.",
+      "resolution": "Resolution"
     },
     "download": "تنزيل",
     "downloading": "جارٍ التنزيل...",

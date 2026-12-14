@@ -397,7 +397,8 @@
       "longTaskMinutes": "Wait budget (min)",
       "keyframeRatioHint": "In keyframe mode the aspect ratio follows the first frame, so this selection has no effect. Upload a portrait first frame for vertical video.",
       "modelInfistar": "Infistar model",
-      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame.",
+      "resolution": "Resolution"
     },
     "download": "Download",
     "downloading": "Downloading...",

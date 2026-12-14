@@ -397,7 +397,8 @@
       "longTaskMinutes": "งบรอ (นาที)",
       "keyframeRatioHint": "โหมดเฟรมแรก/สุดท้าย อัตราส่วนภาพจะตามเฟรมแรก ตัวเลือกนี้จึงไม่มีผล หากต้องการวิดีโอแนวตั้งให้อัปโหลดเฟรมแรกแนวตั้ง",
       "modelInfistar": "Infistar model",
-      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame.",
+      "resolution": "Resolution"
     },
     "download": "ดาวน์โหลด",
     "downloading": "กำลังดาวน์โหลด...",

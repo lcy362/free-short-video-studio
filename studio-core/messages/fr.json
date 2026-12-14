@@ -397,7 +397,8 @@
       "longTaskMinutes": "Budget d’attente (min)",
       "keyframeRatioHint": "En mode première/dernière image, le ratio suit la première image : ce choix est sans effet. Importez une première image verticale pour une vidéo verticale.",
       "modelInfistar": "Infistar model",
-      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame.",
+      "resolution": "Resolution"
     },
     "download": "Télécharger",
     "downloading": "Téléchargement...",

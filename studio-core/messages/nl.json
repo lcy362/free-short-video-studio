@@ -397,7 +397,8 @@
       "longTaskMinutes": "Wachtbudget (min)",
       "keyframeRatioHint": "In de modus eerste/laatste frame volgt de beeldverhouding het eerste frame; deze keuze heeft geen effect. Upload een staand eerste frame voor verticale video.",
       "modelInfistar": "Infistar model",
-      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame."
+      "modelInfistarDesc": "Served through the Infistar gateway, billed by usage; supports text-to-video, reference images and first/last frame.",
+      "resolution": "Resolution"
     },
     "download": "Downloaden",
     "downloading": "Downloaden...",
