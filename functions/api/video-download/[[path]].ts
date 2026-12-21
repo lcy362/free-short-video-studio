@@ -27,6 +27,18 @@ const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Headers': '*',
 };
 
+function isAllowedTarget(value: string | URL): boolean {
+  try {
+    const parsed = value instanceof URL ? value : new URL(value);
+    return (
+      (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+      ALLOWED_HOSTS.includes(parsed.hostname)
+    );
+  } catch {
+    return false;
+  }
+}
+
 export const onRequestGet: PageHandler = async (context) => {
   const { request } = context;
   const url = new URL(request.url);
@@ -49,7 +61,7 @@ export const onRequestGet: PageHandler = async (context) => {
     });
   }
 
-  if (!ALLOWED_HOSTS.includes(parsed.hostname)) {
+  if (!isAllowedTarget(parsed)) {
     return new Response(JSON.stringify({ error: 'Host not allowed' }), {
       status: 403,
       headers: { 'Content-Type': 'application/json' },
@@ -59,7 +71,17 @@ export const onRequestGet: PageHandler = async (context) => {
   try {
     const resp = await fetch(targetUrl, {
       headers: { 'User-Agent': 'free-short-video-studio/1.0' },
+      // 默认 follow：成品地址可能经过 CDN 重定向；但**必须**校验最终地址，
+      // 否则白名单域名上的开放重定向会把本代理变成任意 URL 转发器。
+      redirect: 'follow',
     });
+
+    if (resp.url && !isAllowedTarget(resp.url)) {
+      return new Response(JSON.stringify({ error: 'Redirect not allowed' }), {
+        status: 403,
+        headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
+      });
+    }
 
     if (!resp.ok) {
       return new Response(JSON.stringify({ error: `Upstream ${resp.status}` }), {
@@ -77,8 +99,10 @@ export const onRequestGet: PageHandler = async (context) => {
 
     return new Response(resp.body, { status: 200, headers });
   } catch (e) {
+    // 只回固定文案：异常文本可能带 Cloudflare / 上游内部细节。
+    console.error('video-download proxy failed', e);
     return new Response(
-      JSON.stringify({ error: 'Fetch failed', detail: (e as Error).message }),
+      JSON.stringify({ error: 'Fetch failed' }),
       {
         status: 502,
         headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
