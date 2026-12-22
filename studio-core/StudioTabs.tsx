@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 /**
  * 三种创作模式（=免费在线工作台的三个 tab）
  * ─────────────────────────────────────────────────────────────
- * image    图像生成       文生图（agnes-image-2.1-flash）
+ * image    图像生成       文生图（agnes-image-2.5-flash）
  * simple   单镜短片       单段文生视频 / 图生视频（Video 2.5 Flash，4–12 秒）
  * creative 多镜成片       AI 拆分场景 → 逐段生成 → 浏览器内拼接成片
  *
