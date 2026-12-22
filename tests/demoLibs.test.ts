@@ -100,10 +100,10 @@ describe('analytics.trackEvent', () => {
     }));
 
     gtag.mockClear();
-    trackGenerationStart({ tab: 'image', model: 'agnes-image-2.1-flash', ratio: '1024x1024' });
+    trackGenerationStart({ tab: 'image', model: 'agnes-image-2.5-flash', ratio: '1024x1024' });
     expect(gtag).toHaveBeenCalledWith('event', 'demo_image_start', expect.objectContaining({
       tab: 'image',
-      model: 'agnes-image-2.1-flash',
+      model: 'agnes-image-2.5-flash',
     }));
   });
 

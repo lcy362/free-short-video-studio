@@ -9,6 +9,7 @@ vi.mock('next-intl', () => ({
 }));
 
 import ImagePanel from '@/studio-core/components/ImagePanel';
+import { AGNES_DEFAULT_MODELS } from '@/studio-core/lib/lanes';
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -53,7 +54,7 @@ describe('ImagePanel · 表单', () => {
 });
 
 describe('ImagePanel · 生成请求', () => {
-  it('成功时按 2.1-flash 协议提交并展示图片，可重新生成', async () => {
+  it('成功时按当前默认图像模型提交并展示图片，可重新生成', async () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(json({ data: [{ url: 'https://cdn.example/a.png' }] }));
@@ -68,7 +69,7 @@ describe('ImagePanel · 生成请求', () => {
     const [url, init] = fetchSpy.mock.calls[0];
     expect(String(url)).toContain('/v1/images/generations');
     expect(JSON.parse(String(init?.body))).toEqual({
-      model: 'agnes-image-2.1-flash',
+      model: AGNES_DEFAULT_MODELS.image,
       prompt: '一只柴犬',
       size: '1024x1024',
       n: 1,

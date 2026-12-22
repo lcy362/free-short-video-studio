@@ -106,7 +106,7 @@ describe('多镜成片分段级漏斗', () => {
 
 describe('图像漏斗', () => {
   it('图像 start / success / error 用独立事件名', () => {
-    trackGenerationStart({ tab: 'image', model: 'agnes-image-2.1-flash', ratio: '1024x1024' });
+    trackGenerationStart({ tab: 'image', model: 'agnes-image-2.5-flash', ratio: '1024x1024' });
     expect(gtag).toHaveBeenLastCalledWith(
       'event',
       'demo_image_start',
@@ -120,7 +120,7 @@ describe('图像漏斗', () => {
       expect.objectContaining({ tab: 'image', elapsed_s: 8 }),
     );
 
-    trackImageError({ code: 'no_image_url', model: 'agnes-image-2.1-flash' });
+    trackImageError({ code: 'no_image_url', model: 'agnes-image-2.5-flash' });
     expect(gtag).toHaveBeenLastCalledWith(
       'event',
       'demo_image_error',
