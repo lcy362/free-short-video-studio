@@ -76,6 +76,8 @@ describe('analytics.trackEvent', () => {
       surface: 'demo',
       tab: 'simple',
       retry_count: undefined,
+      gen_source: 'new',
+      outcome: 'failed',
     });
   });
 
@@ -111,6 +113,7 @@ describe('analytics.trackEvent', () => {
     const gtag = vi.fn();
     (window as unknown as { gtag: unknown }).gtag = gtag;
 
+    localStorage.removeItem('agnes:first_video_success');
     trackGenerationSuccess({ tab: 'creative', model: 'agnes-video-2.5-flash', elapsed_s: 127, retry_count: 2 });
     expect(gtag).toHaveBeenCalledWith('event', 'demo_video_success', {
       surface: 'demo',
@@ -118,6 +121,7 @@ describe('analytics.trackEvent', () => {
       model: 'agnes-video-2.5-flash',
       elapsed_s: 127,
       retry_count: 2,
+      gen_source: 'new',
     });
 
     gtag.mockClear();

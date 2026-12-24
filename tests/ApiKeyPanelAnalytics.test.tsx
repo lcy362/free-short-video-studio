@@ -11,7 +11,9 @@ vi.mock('next-intl', () => ({
 
 vi.mock('@/studio-core/lib/analytics', () => ({
   trackApiKeySaved: vi.fn(),
+  trackKeyCheck: vi.fn(),
   trackGetKeyClick: vi.fn(),
+  trackApiKeyGuideClick: vi.fn(),
 }));
 
 import { trackApiKeySaved } from '@/studio-core/lib/analytics';
@@ -36,6 +38,7 @@ function Harness() {
 }
 
 beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ object: 'billing_subscription' })));
   vi.clearAllMocks();
   localStorage.clear();
 });
@@ -45,14 +48,16 @@ describe('ApiKeyPanel（保存 Key 转化埋点去重）', () => {
     const user = userEvent.setup();
     render(<Harness />);
     const input = screen.getByLabelText('apiKey.label');
-    const save = screen.getByText('apiKey.save');
+    const save = screen.getByText('keyCheck.save');
 
     await user.type(input, 'sk-first');
     await user.click(save);
+    await user.click(screen.getByRole('button', { name: /API Key/ }));
     await user.click(save);
     expect(mocked).toHaveBeenCalledTimes(1);
     expect(mocked).toHaveBeenCalledWith({ source: 'manual' });
 
+    await user.click(screen.getByRole('button', { name: /API Key/ }));
     await user.clear(input);
     await user.type(input, 'sk-second');
     await user.click(save);

@@ -39,7 +39,10 @@ function baseParams(overrides: Record<string, unknown> = {}) {
 }
 
 describe('video-api submit (2.5 protocol)', () => {
-  beforeEach(() => vi.useFakeTimers());
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+  });
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();

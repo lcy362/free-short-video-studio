@@ -74,6 +74,7 @@ async function settle(ms = 0) {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  vi.spyOn(Math, 'random').mockReturnValue(0);
   vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
   window.history.replaceState(null, '', '/');
   refInputSpy.mockClear();
@@ -261,7 +262,7 @@ describe('VideoPanel · 提交', () => {
     await settle();
     expect(screen.getByRole('button', { name: 'errors.queueFull' })).toBeInTheDocument();
 
-    await settle(30_000);
+    await settle(31_000);
     expect(spy.mock.calls.filter((c) => String(c[0]).includes('/v1/videos'))).toHaveLength(2);
     expect(screen.getByText('0%')).toBeInTheDocument();
   });
@@ -275,7 +276,7 @@ describe('VideoPanel · 提交', () => {
     typePrompt('测试');
     generate();
     await settle();
-    await settle(30_000);
+    await settle(31_000);
     expect(screen.getByText('0%')).toBeInTheDocument();
   });
 
@@ -286,7 +287,7 @@ describe('VideoPanel · 提交', () => {
     typePrompt('测试');
     generate();
     await settle();
-    for (let i = 0; i < 5; i += 1) await settle(30_000);
+    for (let i = 0; i < 5; i += 1) await settle(31_000);
 
     // 2026-11-25 起 auto 默认开启：连续忙信号后继续尝试，不会显示旧的耗尽提示
     expect(screen.queryByText('errors.queueFullExhausted')).toBeNull();
@@ -378,7 +379,7 @@ describe('VideoPanel · 轮询', () => {
 
   it('失败面板保留 video_id：可复制、可稍后回查、可重试', async () => {
     await startGenerating(() => json({ status: 'failed', error: 'oops' }));
-    expect(screen.getByText('errors.checkLater')).toHaveAttribute('href', '?video_id=vid-1');
+    expect(screen.getByText('errors.checkLater')).toHaveAttribute('href', '?tab=simple&video_id=vid-1');
 
     const writeText = (navigator.clipboard.writeText as ReturnType<typeof vi.fn>);
     await act(async () => {
@@ -547,7 +548,7 @@ describe('VideoPanel · 快速重试模式', () => {
     typePrompt('队列满');
     generate();
     await settle();
-    await settle(30000);
+    await settle(31_000);
 
     expect(screen.getByRole('button', { name: 'video.fastRetryStart' })).toBeInTheDocument();
   });
@@ -561,8 +562,8 @@ describe('VideoPanel · 快速重试模式', () => {
     typePrompt('队列满');
     generate();
     await settle();
-    await settle(30000);
-    await settle(1000);
+    await settle(31_000);
+    await settle(2_000);
 
     const submits = spy.mock.calls.filter((c) => String(c[0]).includes('/v1/videos'));
     expect(submits).toHaveLength(3);

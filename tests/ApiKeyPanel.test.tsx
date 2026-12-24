@@ -48,6 +48,10 @@ describe('ApiKeyPanel', () => {
     onDomainChange: vi.fn(),
   };
 
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ object: 'billing_subscription' })));
+  });
+
   it('无 key 时默认展开，含输入框与三步引导', () => {
     render(<ApiKeyPanel {...baseProps} />);
     expect(screen.getByLabelText('apiKey.label')).toBeInTheDocument();
@@ -60,7 +64,7 @@ describe('ApiKeyPanel', () => {
     const saveKey = vi.fn();
     render(<ApiKeyPanel {...baseProps} saveKey={saveKey} />);
 
-    const saveBtn = screen.getByText('apiKey.save');
+    const saveBtn = screen.getByText('keyCheck.save');
     expect(saveBtn).toBeDisabled();
 
     const input = screen.getByLabelText('apiKey.label');
@@ -87,14 +91,12 @@ describe('ApiKeyPanel', () => {
     const user = userEvent.setup();
     const { container } = render(<ApiKeyPanel {...baseProps} apiKey="sk-saved" hasKey={true} />);
 
-    // 折叠是 CSS 收起（max-h-0），内容仍挂在 DOM 里
     const body = container.querySelector('#apikey-panel-body') as HTMLElement;
-    expect(body.className).toContain('max-h-0');
-    expect(screen.getByText('apiKey.saved')).toBeInTheDocument();
+    expect(body).toHaveAttribute('hidden');
+    expect(screen.getByText('keyCheck.unverified')).toBeInTheDocument();
 
-    // 头部按钮的可访问名称含「API Key apiKey.saved」，用正则匹配
     await user.click(screen.getByRole('button', { name: /API Key/ }));
-    expect(body.className).toContain('max-h-[68rem]');
+    expect(body).not.toHaveAttribute('hidden');
     expect(screen.getByText('apiKey.clear')).toBeInTheDocument();
   });
 

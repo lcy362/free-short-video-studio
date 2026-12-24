@@ -95,7 +95,7 @@ describe('VideoOrchestrator', () => {
     // 最终 patch：下载完成态（videoId 在更早的提交成功 patch 中）
     expect(lastPatch(patches, 0)).toMatchObject({ status: 'completed' });
     expect(patches.some((p) => p.index === 0 && p.patch.videoId === 'v1')).toBe(true);
-    expect(mockDownload).toHaveBeenCalledWith('https://cdn/v.mp4', undefined, expect.any(Function));
+    expect(mockDownload).toHaveBeenCalledWith('https://cdn/v.mp4', undefined, expect.any(Function), 'new');
   });
 
   it('skips completed scenes that still have a valid blob', async () => {
@@ -117,6 +117,7 @@ describe('VideoOrchestrator', () => {
       'https://cdn/v.mp4',
       undefined,
       expect.any(Function),
+      'new',
     );
   });
 
@@ -146,6 +147,9 @@ describe('VideoOrchestrator', () => {
       'https://apihub.agnes-ai.com',
       // v8.5：第 5 个参数是提交时的 base（免费档为空串，表示沿用 base）
       '',
+      undefined,
+      0,
+      'new',
     );
   });
 
