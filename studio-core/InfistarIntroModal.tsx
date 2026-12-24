@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { trackPartnerIntro, trackPartnerClick } from './lib/analytics';
 import { isInfistarReady, loadKindProviders } from './lib/lanes';
 import { INFISTAR_REGISTER_URL } from './lib/lanes';
@@ -63,6 +63,7 @@ export default function InfistarIntroModal({
   onClose: () => void;
 }>) {
   const t = useTranslations('studio');
+  const locale = useLocale();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -159,6 +160,16 @@ export default function InfistarIntroModal({
             className="rounded-lg border border-accent/40 px-3 py-1.5 text-xs text-accent hover:bg-accent/10"
           >
             {t('lane.introGoRegister')}
+          </a>
+          {/* 文档入口（2026-12-24）：使用流程 + 模型推荐（站内链接，不带 aff） */}
+          <a
+            href={`/${locale}/guides/infistar-paid-models`}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackPartnerIntro({ action: 'click', target: 'guide' })}
+            className="rounded-lg border border-rule px-3 py-1.5 text-xs text-ink-2 hover:bg-paper-2"
+          >
+            {t('lane.guideLink')}
           </a>
           <button
             type="button"

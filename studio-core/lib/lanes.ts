@@ -53,17 +53,22 @@ const INFISTAR_KEY_STORAGE = 'infistar_api_key';
 const INFISTAR_BASE_STORAGE = 'infistar_base_url';
 const INFISTAR_MODEL_STORAGE = 'infistar_models';
 
-/** 首期精选模型（下拉开箱内容；用户也可自行填入其他模型 ID） */
+/** 首期精选模型（下拉开箱内容；用户也可自行填入其他模型 ID）。
+ *  2026-12-24：并入 Infistar 官方推荐的 8 个模型并置顶（转化优化，配套文档
+ *  /guides/infistar-paid-models）；每类仍控制在 5 个，避免选择过载。
+ *  与工具本体 core/config.py 的 INFISTAR_MODEL_PRESETS 保持一致。 */
 export const INFISTAR_MODEL_PRESETS: Record<'text' | 'image' | 'video', string[]> = {
-  text: ['deepseek-v4.1-flash', 'gpt-5-mini', 'claude-sonnet-5', 'gemini-3-flash'],
-  image: ['gpt-image-2', 'doubao-seedream-5-0-flash', 'qwen-image-3.0', 'jimeng-image-4.6'],
-  video: ['jimeng-video-3.0', 'minimax-h3', 'viduq3-turbo', 'kling-3.0-turbo', 'doubao-seedance-2.0-mini'],
+  text: ['deepseek-v4.1-flash', 'gemini-3.6-flash', 'gpt-5-mini', 'claude-sonnet-5', 'gemini-3-flash'],
+  image: ['gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'gemini-3.1-flash-lite-image', 'gpt-image-2', 'doubao-seedream-5-0-flash'],
+  video: ['doubao-seedance-2.0-mini', 'wan3.0-video', 'happywan', 'jimeng-video-3.0', 'minimax-h3'],
 };
 
+/** 默认模型与推荐对齐（2026-12-24）：图像用按张计费的 flare（批量分镜最省），
+ *  视频用原生 /v1/videos 端点的 seedance-mini（能力矩阵已确认端点形状）。 */
 export const INFISTAR_DEFAULT_MODELS: Record<'text' | 'image' | 'video', string> = {
   text: 'deepseek-v4.1-flash',
-  image: 'gpt-image-2',
-  video: 'jimeng-video-3.0',
+  image: 'gpt-image-2.5-flare',
+  video: 'doubao-seedance-2.0-mini',
 };
 
 function safeGet(key: string): string {

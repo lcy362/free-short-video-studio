@@ -267,7 +267,8 @@
       "introFree": "This site and the tool remain completely free — the free Agnes tier and every existing feature are unaffected, and you can keep using them without an Infistar key. Charges are billed by Infistar at their published prices; this site does not collect payment or add markup.",
       "introGoSettings": "Open settings",
       "introGoRegister": "Sign up via our link (¥5 credit)",
-      "introLater": "Maybe later"
+      "introLater": "Maybe later",
+      "guideLink": "Setup guide & model picks"
     },
     "keyCheck": {
       "save": "Save and verify",

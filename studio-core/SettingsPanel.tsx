@@ -72,6 +72,7 @@ export default function SettingsPanel({
   onDomainChange: (id: AgnesDomainId) => void;
 }>) {
   const t = useTranslations('studio');
+  const locale = useLocale();
   const [kinds, setKinds] = useState<KindProviders>({ text: 'agnes', image: 'agnes', video: 'agnes' });
   const [paidReady, setPaidReady] = useState(false);
   // 三类当前实际生效的模型（改完立刻可见，不用去各面板里猜）
@@ -311,6 +312,18 @@ export default function SettingsPanel({
                   onClick={() => trackPartnerClick({ placement: 'settings' })}
                 >
                   {t('lane.register')}
+                </a>
+              </p>
+              {/* 文档入口（2026-12-24）：使用流程 + 模型推荐，帮用户跑通首次付费。
+                  站内相对链接（与 ApiKeyPanel 的指南链接同一写法），不带 aff。 */}
+              <p className="text-[11px] text-muted">
+                <a
+                  href={`/${locale}/guides/infistar-paid-models`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-accent underline underline-offset-2"
+                >
+                  {t('lane.guideLink')}
                 </a>
               </p>
             </div>
