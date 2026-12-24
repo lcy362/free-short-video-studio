@@ -14,6 +14,8 @@
 import type { StudioRatio } from '../types';
 import { DEFAULT_STUDIO_VIDEO_MODEL, type StudioVideoModelId } from './video-models';
 import { fetchWithDomainFailback } from './api-domains';
+import { queueDelay, retryAfterMs } from './queue-delay';
+import { trackAttempt, trackRequestError, type GenerationSource } from './analytics';
 import { infistarBase, usesInfistar } from './lanes';
 import { sleep } from './rate-limiter';
 import {
@@ -36,7 +38,7 @@ export class VideoApiError extends Error {
   code: string;
   /** HTTP 状态码（网络错误时为 0） */
   status: number;
-  constructor(code: string, message: string, status = 0) {
+  constructor(code: string, message: string, status = 0, readonly minimum = 0) {
     super(message);
     this.code = code;
     this.status = status;
@@ -57,6 +59,7 @@ async function submitOnce(
   duration: number = 5,
   model: StudioVideoModelId = DEFAULT_STUDIO_VIDEO_MODEL,
   base: string = 'https://apihub.agnes-ai.com',
+  signal?: AbortSignal, retries = 0, source: GenerationSource = 'new',
 ): Promise<{ videoId: string }> {
   // ── 2.5 系列协议：mode / seconds / size / aspect_ratio ──
   // 固定 720P；不传 width/height/num_frames（旧版 v2.0 参数会返回 400 forbidden field）
@@ -84,7 +87,7 @@ async function submitOnce(
   try {
     resp = await (paid
       ? fetch(`${infistarBase()}${VIDEO_SUBMIT_PATH}`, {
-        method: 'POST',
+        method: 'POST', signal,
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiKey}`,
@@ -94,7 +97,7 @@ async function submitOnce(
       : fetchWithDomainFailback(
         VIDEO_SUBMIT_PATH,
         {
-          method: 'POST',
+          method: 'POST', signal,
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${apiKey}`,
@@ -103,23 +106,25 @@ async function submitOnce(
         },
         base,
       ));
-  } catch {
+  } catch (error) {
+    if (!signal?.aborted) trackRequestError('creative', 'submit', error, retries, source);
     const code = classifyTransportFailure(browserOnline());
     throw new VideoApiError(code, code);
   }
 
+  if (!resp.ok && !signal?.aborted) trackRequestError('creative', 'submit', resp.status, retries, source);
   let data: any;
   try {
     data = await resp.json();
   } catch {
     if (resp.ok) throw new VideoApiError('bad_response', 'Response was not JSON', resp.status);
     const failure = classifySubmitStatus(resp.status, {});
-    throw new VideoApiError(failure.code, failure.detail || `HTTP ${resp.status}`, resp.status);
+    throw new VideoApiError(failure.code, failure.detail || `HTTP ${resp.status}`, resp.status, retryAfterMs(resp));
   }
 
   if (!resp.ok) {
     const failure = classifySubmitStatus(resp.status, data);
-    throw new VideoApiError(failure.code, failure.detail || `HTTP ${resp.status}`, resp.status);
+    throw new VideoApiError(failure.code, failure.detail || `HTTP ${resp.status}`, resp.status, retryAfterMs(resp));
   }
   const videoId = data?.video_id || data?.task_id || data?.id;
   if (!videoId) {
@@ -137,6 +142,7 @@ export interface SubmitVideoParams {
   model: StudioVideoModelId;
   /** API 域名 base（如 https://apihub.agnes-ai.com） */
   base: string;
+  source?: GenerationSource;
   onAttempt?: (attempt: number, delayMs: number) => void;
   signal?: AbortSignal;
 }
@@ -158,16 +164,26 @@ export async function submitVideoWithRetry(
   const attemptOnce = async (): Promise<{ videoId: string }> => {
     if (signal?.aborted) throw new VideoApiError('aborted', 'Cancelled');
     try {
-      return await submitOnce(apiKey, prompt, ratio, duration, model, base);
+      const result = await submitOnce(apiKey, prompt, ratio, duration, model, base, signal, retries, params.source);
+      if (signal?.aborted) throw new VideoApiError('aborted', 'Cancelled');
+      trackAttempt('demo_video_scene_submitted', 'creative', params.source ?? 'new', retries);
+      return result;
     } catch (e) {
+      if (signal?.aborted) throw new VideoApiError('aborted', 'Cancelled');
       if (!isBusyRailError(e)) throw e;
-      const decision = noteBusyAndDecide(run, loadFastRetrySettings());
+      const settings = loadFastRetrySettings();
+      const waited = run.busyWaitedMs;
+      const decision = noteBusyAndDecide(run, settings);
       if (decision.mode === 'exhausted') {
         throw new VideoApiError('queue_full', e.message, e.status);
       }
       retries += 1;
-      onAttempt?.(retries, decision.intervalMs);
-      const ok = await sleep(decision.intervalMs, signal);
+      const delay = queueDelay(decision.intervalMs, retries, e.minimum, waited,
+        (settings.longTask ? settings.longTaskMinutes : 30) * 60_000);
+      if (delay === null) throw new VideoApiError('queue_full', e.message, e.status);
+      run.busyWaitedMs = waited + delay;
+      onAttempt?.(retries, delay);
+      const ok = await sleep(delay, signal);
       if (!ok) throw new VideoApiError('aborted', 'Cancelled');
       return attemptOnce();
     }
@@ -187,6 +203,7 @@ export async function checkVideoStatus(
   base: string = 'https://apihub.agnes-ai.com',
   /** 提交该任务时实际使用的 base（付费档传 infistarBase()）——轮询必须复用它 */
   submitBase: string = '',
+  signal?: AbortSignal, retries = 0, source: GenerationSource = 'new',
 ): Promise<{
   status: string;
   progress: number;
@@ -204,20 +221,22 @@ export async function checkVideoStatus(
   try {
     resp = await (paid
       ? fetch(`${submitBase || infistarBase()}${statusPath}`, {
-        headers: { Authorization: `Bearer ${apiKey}` },
+        signal, headers: { Authorization: `Bearer ${apiKey}` },
       })
       : fetchWithDomainFailback(
         statusPath,
-        { headers: { Authorization: `Bearer ${apiKey}` } },
+        { signal, headers: { Authorization: `Bearer ${apiKey}` } },
         base,
       ));
-  } catch {
+  } catch (error) {
+    if (!signal?.aborted) trackRequestError('creative', 'poll', error, retries, source);
     const code = classifyTransportFailure(browserOnline());
     throw new VideoApiError(code, code);
   }
 
   if (!resp.ok) {
-    throw new VideoApiError('poll_error', `HTTP ${resp.status}`, resp.status);
+    if (!signal?.aborted) trackRequestError('creative', 'poll', resp.status, retries, source);
+    throw new VideoApiError(resp.status === 401 ? 'invalid_api_key' : 'poll_error', `HTTP ${resp.status}`, resp.status);
   }
 
   let data: any;
@@ -266,35 +285,23 @@ export async function downloadVideoBlob(
   videoUrl: string,
   signal?: AbortSignal,
   onProgress?: (ratio: number) => void,
+  source: GenerationSource = 'new',
 ): Promise<Blob> {
-  // 方案1：通过 Cloudflare Pages Function 代理下载（生产环境可用）
-  const proxyUrl = `/api/video-download?url=${encodeURIComponent(videoUrl)}`;
-  try {
-    const resp = await fetch(proxyUrl, { signal });
-    if (resp.ok) {
-      const blob = await resp.blob();
-      if (blob.size > 0) return blob;
+  const paths = [`/api/video-download?url=${encodeURIComponent(videoUrl)}`, videoUrl];
+  for (const [retry, path] of paths.entries()) {
+    if (signal?.aborted) throw new VideoApiError('aborted', 'Cancelled');
+    try {
+      const resp = await fetch(path, { signal });
+      const blob = resp.ok ? await resp.blob() : null;
+      if (signal?.aborted) throw new VideoApiError('aborted', 'Cancelled');
+      if (blob?.size) return blob;
+      trackRequestError('creative', 'download', resp.status, retry, source);
+    } catch (error) {
+      if (signal?.aborted) throw new VideoApiError('aborted', 'Cancelled');
+      trackRequestError('creative', 'download', error, retry, source);
     }
-  } catch {
-    // 代理不可用（本地 dev 无 Pages Function），降级
   }
-
-  // 方案2：直接 fetch（仅支持 CORS 的 URL 可用）
-  try {
-    const resp = await fetch(videoUrl, { signal });
-    if (resp.ok) {
-      const blob = await resp.blob();
-      if (blob.size > 0) return blob;
-    }
-  } catch {
-    // CORS 拦截，继续降级
-  }
-
-  // 方案3：所有方案都失败
-    throw new VideoApiError(
-      'download_error',
-      'Video download failed (CORS). In production ensure the Cloudflare Pages Function is deployed; for local dev set NEXT_PUBLIC_VIDEO_PROXY in .env.local or download manually.',
-    );
+  throw new VideoApiError('download_error', 'Video download failed');
 }
 
 /** 轮询 / 重试配置导出（供组件使用），直接由 types 透出 */

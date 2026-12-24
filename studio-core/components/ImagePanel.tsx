@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations, useMessages, useLocale } from 'next-intl';
+import { rejectBlocked } from '../lib/auth-guard';
+import { getAgnesBase, loadAgnesDomain } from '../lib/api-domains';
+import { trackAttempt, trackRequestError, type GenerationSource } from '../lib/analytics';
 import PromptInput from './PromptInput';
 import SelectorGroup from './SelectorGroup';
 import GenerateButton from './GenerateButton';
@@ -36,7 +39,7 @@ function resolveImageModel(): string {
 
 type Status = 'idle' | 'generating' | 'completed' | 'error';
 
-export default function TextToImage({ apiKey, onFirstSuccess }: Readonly<{ apiKey: string; onFirstSuccess?: () => void }>) {
+export default function TextToImage({ apiKey, domain, provider, fromQueue, onQueueSuccess, onFirstSuccess }: Readonly<{ domain?: string; provider?: string; fromQueue?: boolean; onQueueSuccess?: () => void; apiKey: string; onFirstSuccess?: () => void }>) {
   const t = useTranslations('demo');
   const locale = useLocale();
   const messages = useMessages() as any;
@@ -63,24 +66,38 @@ export default function TextToImage({ apiKey, onFirstSuccess }: Readonly<{ apiKe
   // 作品库记录 id
   const libraryItemIdRef = useRef('');
 
+  const active = useRef<AbortController>();
+  const previous = useRef('');
+  const source = useRef<GenerationSource>('new');
+  useEffect(() => {
+    setStatus(s => s === 'generating' ? 'idle' : s);
+    return () => { active.current?.abort(); active.current = undefined; };
+  }, [apiKey, domain, provider]);
   // 页面卸载时出图仍在跑 → abandon
   useGenerationAbandon({
     active: status === 'generating',
     tab: 'image',
     model: resolveImageModel(),
-    startedAt: startedAtRef.current,
+    startedAt: startedAtRef.current, source: source.current,
   });
 
   const handleGenerate = async () => {
-    if (!prompt.trim() || !apiKey) return;
+    if (!prompt.trim() || !apiKey || active.current) return;
+    if (!usesInfistar('image') && rejectBlocked(apiKey, getAgnesBase(loadAgnesDomain()))) return;
+    const controller = new AbortController();
+    active.current = controller;
+    const { signal } = controller;
     // v8.4：模型按当前档位取（付费档可能是 gpt-image-2 等），端点同为
     // POST /v1/images/generations（Infistar 文档口径一致，无需另建分支）。
     const imageModel = resolveImageModel();
+    const signature = JSON.stringify([prompt.trim(), imageModel, size]);
+    source.current = signature === previous.current ? 'retry' : 'new';
+    previous.current = signature;
     setStatus('generating');
     setErrorMsg('');
     setErrorCode('');
     startedAtRef.current = Date.now();
-    trackGenerationStart({ tab: 'image', model: imageModel, mode: 'text', ratio: size });
+    trackGenerationStart({ tab: 'image', source: source.current, model: imageModel, mode: 'text', ratio: size });
     libraryItemIdRef.current = createLibraryItem({
       kind: 'image',
       status: 'running',
@@ -94,7 +111,7 @@ export default function TextToImage({ apiKey, onFirstSuccess }: Readonly<{ apiKe
       // 付费档单线路直连（不做 Agnes 三域名故障转移）
       const imagePath = '/v1/images/generations';
       const imageInit: RequestInit = {
-        method: 'POST',
+        method: 'POST', signal,
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${apiKey}`,
@@ -110,12 +127,14 @@ export default function TextToImage({ apiKey, onFirstSuccess }: Readonly<{ apiKe
         ? fetch(`${infistarBase()}${imagePath}`, imageInit)
         : fetchWithFailback(imagePath, imageInit, locale));
 
+      if (signal.aborted) return;
+      if (!resp.ok) trackRequestError('image', 'submit', resp.status, 0, source.current);
       const fail = (code: string, msg: string) => {
         setErrorCode(code);
         setErrorMsg(msg);
         setStatus('error');
         updateLibraryItem(libraryItemIdRef.current, { status: 'error', errorCode: code });
-        trackImageError({
+        trackImageError({ source: source.current,
           code,
           model: imageModel,
           elapsed_s: startedAtRef.current
@@ -127,7 +146,9 @@ export default function TextToImage({ apiKey, onFirstSuccess }: Readonly<{ apiKe
       let data: any;
       try {
         data = await resp.json();
+        if (signal.aborted) return;
       } catch {
+        if (signal.aborted) return;
         const failure = resp.ok
           ? { code: 'bad_response', detail: '' }
           : classifySubmitStatus(resp.status, {});
@@ -152,7 +173,12 @@ export default function TextToImage({ apiKey, onFirstSuccess }: Readonly<{ apiKe
       // v8.3.0：首次成功出图 → 通知外层弹一次 Infistar 介绍
       onFirstSuccess?.();
       updateLibraryItem(libraryItemIdRef.current, { status: 'completed', mediaUrl: imageUrl });
-      trackGenerationSuccess({
+      previous.current = '';
+      if (fromQueue) {
+        trackAttempt('queue_to_image_success', 'image', source.current);
+        onQueueSuccess?.();
+      }
+      trackGenerationSuccess({ source: source.current,
         tab: 'image',
         model: imageModel,
         elapsed_s: startedAtRef.current
@@ -160,19 +186,23 @@ export default function TextToImage({ apiKey, onFirstSuccess }: Readonly<{ apiKe
           : 0,
         retry_count: 0,
       });
-    } catch {
+    } catch (error) {
+      if (signal.aborted) return;
+      trackRequestError('image', 'submit', error, 0, source.current);
       const code = classifyTransportFailure(browserOnline());
       setErrorCode(code);
       setErrorMsg(demoErrorText(t, code));
       setStatus('error');
       updateLibraryItem(libraryItemIdRef.current, { status: 'error', errorCode: code });
-      trackImageError({
+      trackImageError({ source: source.current,
         code,
         model: imageModel,
         elapsed_s: startedAtRef.current
           ? Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000))
           : 0,
       });
+    } finally {
+      if (active.current === controller) active.current = undefined;
     }
   };
 

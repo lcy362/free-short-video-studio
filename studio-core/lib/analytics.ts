@@ -89,12 +89,12 @@ export function trackGenerationStart(p: GenerationStartParams): void {
   const name = p.tab === 'image' ? 'demo_image_start' : 'demo_video_start';
   trackEvent(name, {
     ...baseParams(p.tab),
+    gen_source: p.source ?? 'new',
     model: p.model,
     mode: p.mode,
     duration_s: p.duration_s,
     ratio: p.ratio,
     has_ref_media: p.has_ref_media,
-    gen_source: p.source ?? 'new',
   });
 }
 
@@ -105,13 +105,31 @@ export interface GenerationSuccessParams {
   elapsed_s?: number;
   /** 本次运行内的重试次数（首次成功为 0） */
   retry_count?: number;
+  source?: GenerationSource;
+}
+
+// 自埋点上线起按同源浏览器去重；不按 Key、页面、语言或视频类型拆分。
+function trackFirstSuccess(tab: StudioTab): void {
+  const event = tab === 'image' ? 'first_image_success' : 'first_video_success';
+  const marker = `agnes:${event}`;
+  if (typeof window === 'undefined') return;
+  try {
+    if (window.localStorage.getItem(marker)) return;
+    window.localStorage.setItem(marker, '1');
+  } catch {
+    // 无法持久化时不猜测是否首次，普通出片事件仍照常记录。
+    return;
+  }
+  trackEvent(event, baseParams(tab));
 }
 
 /** 一次生成成功出片 */
 export function trackGenerationSuccess(p: GenerationSuccessParams): void {
+  trackFirstSuccess(p.tab);
   const name = p.tab === 'image' ? 'demo_image_success' : 'demo_video_success';
   trackEvent(name, {
     ...baseParams(p.tab),
+    gen_source: p.source ?? 'new',
     model: p.model,
     elapsed_s: p.elapsed_s,
     retry_count: p.retry_count,
@@ -124,6 +142,7 @@ export interface GenerationErrorParams {
   elapsed_s?: number;
   /** 本次运行内的重试次数（首次即失败为 0） */
   retry_count?: number;
+  source?: GenerationSource;
   tab?: StudioTab;
 }
 
@@ -134,7 +153,9 @@ export interface GenerationErrorParams {
 export function trackDemoError(p: GenerationErrorParams): void {
   trackEvent('demo_video_error', {
     ...baseParams(p.tab ?? 'simple'),
+    outcome: 'failed',
     code: p.code,
+    gen_source: p.source ?? 'new',
     model: p.model,
     elapsed_s: p.elapsed_s,
     retry_count: p.retry_count,
@@ -145,6 +166,26 @@ export function trackDemoError(p: GenerationErrorParams): void {
 export function trackApiKeySaved(p: { source?: 'manual' | 'prefill' } = {}): void {
   // 参数名用 key_source:GA4 的 `source` 是保留名,会污染会话来源(见文件头说明)
   trackEvent('api_key_saved', { surface: currentSurface(), key_source: p.source ?? 'manual' });
+}
+
+const KEY_CHECK_EVENTS = {
+  start: 'api_key_validation_start',
+  success: 'api_key_validation_success',
+  error: 'api_key_validation_error',
+  replaced: 'api_key_replaced',
+  recovered: 'api_key_recovered',
+} as const;
+const KEY_CHECK_CODES = new Set(['valid', 'invalid', 'forbidden', 'limited', 'unavailable', 'network', 'format']);
+
+/** 只允许固定事件、枚举结果与耗时，不转发上游响应、凭据或错误原文。 */
+export function trackKeyCheck(event: keyof typeof KEY_CHECK_EVENTS, code?: string, elapsedMs?: number): void {
+  if (!Object.prototype.hasOwnProperty.call(KEY_CHECK_EVENTS, event)) return;
+  const params: EventParams = { surface: currentSurface() };
+  if (code && KEY_CHECK_CODES.has(code)) params.code = code;
+  if (elapsedMs !== undefined && Number.isFinite(elapsedMs) && elapsedMs >= 0) {
+    params.elapsed_ms = Math.round(elapsedMs);
+  }
+  trackEvent(KEY_CHECK_EVENTS[event], params);
 }
 
 /** 用户点击「去获取 Key」（Key 门槛的关键流失点） */
@@ -224,10 +265,12 @@ export function trackRetentionEvent(
 }
 
 /** 图像生成失败（用于算图像成功率与错误码分布） */
-export function trackImageError(p: { code: string; model?: string; elapsed_s?: number }): void {
+export function trackImageError(p: { source?: GenerationSource; code: string; model?: string; elapsed_s?: number }): void {
   trackEvent('demo_image_error', {
     ...baseParams('image'),
+    outcome: 'failed',
     code: p.code,
+    gen_source: p.source ?? 'new',
     model: p.model,
     elapsed_s: p.elapsed_s,
   });
@@ -235,6 +278,7 @@ export function trackImageError(p: { code: string; model?: string; elapsed_s?: n
 
 export interface GenerationSceneParams {
   /** 场景序号（1 起） */
+  source?: GenerationSource;
   scene: number;
   scene_total: number;
   model?: string;
@@ -246,6 +290,7 @@ export function trackSceneStart(p: GenerationSceneParams): void {
     ...baseParams('creative'),
     scene: p.scene,
     scene_total: p.scene_total,
+    gen_source: p.source ?? 'new',
     model: p.model,
   });
 }
@@ -256,6 +301,7 @@ export function trackSceneSuccess(p: GenerationSceneParams): void {
     ...baseParams('creative'),
     scene: p.scene,
     scene_total: p.scene_total,
+    gen_source: p.source ?? 'new',
     model: p.model,
   });
 }
@@ -266,7 +312,9 @@ export function trackSceneError(p: GenerationSceneParams & { code: string }): vo
     ...baseParams('creative'),
     scene: p.scene,
     scene_total: p.scene_total,
+    gen_source: p.source ?? 'new',
     model: p.model,
+    outcome: 'failed',
     code: p.code,
   });
 }
@@ -280,7 +328,9 @@ export function trackSceneResumeError(p: GenerationSceneParams & { code: string 
     ...baseParams('creative'),
     scene: p.scene,
     scene_total: p.scene_total,
+    gen_source: p.source ?? 'new',
     model: p.model,
+    outcome: 'failed',
     code: p.code,
   });
 }
@@ -292,6 +342,7 @@ export interface GenerationAbandonParams {
   elapsed_s?: number;
   /** 是否已有 video_id（有则可凭 ?video_id= 回查结果） */
   has_video_id?: boolean;
+  source?: GenerationSource;
   reason?: 'pagehide' | 'visibility_hidden';
 }
 
@@ -303,9 +354,28 @@ export function trackGenerationAbandon(p: GenerationAbandonParams): void {
   const name = p.tab === 'image' ? 'demo_image_abandon' : 'demo_video_abandon';
   trackEvent(name, {
     ...baseParams(p.tab),
+    gen_source: p.source ?? 'new',
     model: p.model,
     elapsed_s: p.elapsed_s,
     has_video_id: !!p.has_video_id,
     reason: p.reason ?? 'pagehide',
+  });
+}
+
+export function trackAttempt(event: 'demo_video_submitted' | 'demo_video_scene_submitted' | 'queue_cancel' | 'queue_to_image_click' | 'queue_to_image_success', tab: StudioTab, source: GenerationSource, retries = 0) {
+  trackEvent(event, { ...baseParams(tab), gen_source: source, retry_count: retries });
+}
+
+export function trackRequestError(tab: StudioTab, stage: 'submit' | 'poll' | 'download', failure: unknown, retries = 0, source: GenerationSource = 'new') {
+  if (!['submit', 'poll', 'download'].includes(stage) || !['simple', 'image', 'creative'].includes(tab)) return;
+  const http = typeof failure === 'number' && Number.isInteger(failure) && failure >= 400 && failure <= 599;
+  const timeout = (failure instanceof Error || failure instanceof DOMException) && ['AbortError', 'TimeoutError'].includes(failure.name);
+  trackEvent('demo_request_error', {
+    ...baseParams(tab), request_stage: stage,
+    gen_source: source === 'resume' || source === 'retry' ? source : 'new',
+    connection_state: typeof navigator === 'undefined' ? 'unknown' : navigator.onLine ? 'online' : 'offline',
+    error_category: http ? 'http_error' : timeout ? 'timeout' : 'fetch_failed',
+    ...(http ? { http_status: failure } : {}),
+    retry_count: Number.isSafeInteger(retries) && retries >= 0 ? retries : 0,
   });
 }

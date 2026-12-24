@@ -5,6 +5,7 @@ import { trackGenerationAbandon, type StudioTab } from './analytics';
 
 export interface GenerationAbandonState {
   /** 当前是否有生成任务在跑且尚未到达 success / error */
+  source?: import('./analytics').GenerationSource;
   active: boolean;
   tab: StudioTab;
   model?: string;
@@ -38,7 +39,7 @@ export function useGenerationAbandon(state: GenerationAbandonState): void {
       if (!s.active || reportedRef.current) return;
       reportedRef.current = true;
       trackGenerationAbandon({
-        tab: s.tab,
+        tab: s.tab, source: s.source,
         model: s.model,
         elapsed_s: s.startedAt
           ? Math.max(0, Math.floor((Date.now() - s.startedAt) / 1000))

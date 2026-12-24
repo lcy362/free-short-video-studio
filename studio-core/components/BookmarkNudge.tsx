@@ -19,13 +19,13 @@ const DISMISS_KEYS: Record<BookmarkPlace, string> = {
 /** 曝光按「会话 × 位置」去重：组件随状态反复挂载时不应把 shown 刷成人均 6~7 次 */
 const SHOWN_PREFIX = 'agnes-bookmark-nudge-shown:';
 
-/** 作品库里还没有第二条已完成记录时，才值得在结果卡上提一次收藏。 */
+/** 仅在已有一两件真实作品时提醒；未完成的任务不计入。 */
 export function shouldOfferResultBookmark(): boolean {
   try {
     const completed = loadLibraryItems().filter((item) => item.status === 'completed').length;
-    return completed <= 1;
+    return completed > 0 && completed <= 2;
   } catch {
-    return true;
+    return false;
   }
 }
 
@@ -65,7 +65,15 @@ export default function BookmarkNudge({
     }
   }, [place]);
 
-  const visible = active && !dismissed;
+  const [ready, setReady] = useState(place !== 'result');
+  useEffect(() => {
+    if (place !== 'result') return;
+    setReady(false);
+    if (!active || dismissed) return;
+    const timer = setTimeout(() => setReady(true), 5000);
+    return () => clearTimeout(timer);
+  }, [active, dismissed, place]);
+  const visible = active && !dismissed && ready;
 
   useEffect(() => {
     if (!visible) return;

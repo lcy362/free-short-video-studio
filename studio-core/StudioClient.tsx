@@ -3,7 +3,9 @@
 import { useState, useRef, useEffect } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import ApiKeyPanel, { useApiKey } from './ApiKeyPanel';
-import { loadLane, laneApiKey, subscribeLane, type LaneId } from './lib/lanes';
+import { rejectBlocked } from './lib/auth-guard';
+import { trackAttempt, type GenerationSource } from './lib/analytics';
+import { usesInfistar, loadLane, laneApiKey, subscribeLane, type LaneId } from './lib/lanes';
 import {
   loadStudioModel,
   saveStudioModel,
@@ -139,7 +141,7 @@ function extractErrorCode(errorMsg: string): string | null {
 
 export default function StudioClient({
   embedded = false,
-  apiKey: apiKeyProp,
+  apiKey: apiKeyProp, textKey, videoProvider,
   hasKey: hasKeyProp,
   domain: domainProp,
   onDomainChange,
@@ -151,6 +153,8 @@ export default function StudioClient({
    */
   embedded?: boolean;
   apiKey?: string;
+  textKey?: string;
+  videoProvider?: LaneId;
   hasKey?: boolean;
   domain?: AgnesDomainId;
   onDomainChange?: (id: AgnesDomainId) => void;
@@ -196,6 +200,13 @@ export default function StudioClient({
   const currentProjectIdRef = useRef<string | null>(null);
   const createdAtRef = useRef<number>(Date.now());
   // 创意流程的出片耗时起点（埋点用）
+  const source = useRef<GenerationSource>('new');
+  const unavailable = () => !apiKey || (!usesInfistar('video') && rejectBlocked(apiKey, getAgnesBase(domain)));
+  useEffect(() => {
+    if (!abortRef.current?.signal.aborted) return;
+    setPhase(p => p === 'videos_generating' ? 'script_ready' : p);
+  }, [apiKey, domain, videoProvider]);
+  useEffect(() => () => abortRef.current?.abort(), [apiKey, domain, videoProvider]);
   const genStartedAtRef = useRef<number>(0);
   // 分段级埋点去重：每段只计一次「首次提交」与一次终态（成功或失败）
   const sceneStartedRef = useRef<Set<number>>(new Set());
@@ -214,7 +225,7 @@ export default function StudioClient({
       || phase === 'ffmpeg_loading' || phase === 'concatenating',
     tab: 'creative',
     model,
-    startedAt: genStartedAtRef.current,
+    startedAt: genStartedAtRef.current, source: source.current,
     hasVideoId: scenes.some((s) => !!s.videoId),
   });
 
@@ -323,13 +334,14 @@ export default function StudioClient({
 
   /** 阶段1：LLM 场景拆分 */
   const handleSplitScenes = async () => {
-    if (!idea.trim() || !apiKey) return;
+    const key = textKey ?? apiKey;
+    if (!idea.trim() || !key || (!usesInfistar('text') && rejectBlocked(key, getAgnesBase(domain)))) return;
     setPhase('script_generating');
     setErrorMsg('');
     studioLogger.info('system', `Splitting scenes: idea="${idea.trim().slice(0, 50)}...", count=${sceneCount}`);
 
     try {
-      const items = await splitScenes(apiKey, { idea: idea.trim(), sceneCount, style, locale });
+      const items = await splitScenes(key, { idea: idea.trim(), sceneCount, style, locale });
       const newScenes: Scene[] = items.map((item, i) => ({
         index: i + 1, title: item.title, visualPrompt: item.visualPrompt,
         narration: item.narration, status: 'pending' as const,
@@ -408,7 +420,7 @@ export default function StudioClient({
           if (patch.status === 'submitting' && !sceneStartedRef.current.has(i)) {
             sceneStartedRef.current.add(i);
             trackSceneStart({
-              scene: i + 1,
+              scene: i + 1, source: source.current,
               scene_total: initialScenes.length,
               model: useModel,
             });
@@ -416,7 +428,7 @@ export default function StudioClient({
           if (patch.status === 'completed' && !sceneDoneRef.current.has(i)) {
             sceneDoneRef.current.add(i);
             trackSceneSuccess({
-              scene: i + 1,
+              scene: i + 1, source: source.current,
               scene_total: initialScenes.length,
               model: useModel,
             });
@@ -424,7 +436,7 @@ export default function StudioClient({
           if (patch.status === 'error' && !sceneDoneRef.current.has(i)) {
             sceneDoneRef.current.add(i);
             const params = {
-              scene: i + 1,
+              scene: i + 1, source: source.current,
               scene_total: initialScenes.length,
               model: useModel,
               code: patch.error || 'sceneFailed',
@@ -456,7 +468,7 @@ export default function StudioClient({
       ac.signal,
       useDuration,
       useModel,
-      getAgnesBase(domain),
+      getAgnesBase(domain), source.current,
     );
     metaRef.current.phase = 'videos_generating';
     setPhase('videos_generating');
@@ -481,6 +493,7 @@ export default function StudioClient({
         updateLibraryItem(libraryItemIdRef.current, { status: 'error', errorCode: 'sceneFailed' });
         // 任务级失败：全部场景都没出片
         trackDemoError({
+          source: source.current,
           code: 'sceneFailed',
           model: useModel,
           tab: 'creative',
@@ -491,6 +504,7 @@ export default function StudioClient({
         });
       }
     } catch (e) {
+      if (ac.signal.aborted) return;
       // 兜底：编排器异常不冒泡成未处理的 Promise rejection
       const msg = e instanceof Error ? e.message : String(e);
       studioLogger.error('system', `Orchestrator failed: ${msg}`);
@@ -499,6 +513,7 @@ export default function StudioClient({
       setErrorMsg('sceneFailed');
       updateLibraryItem(libraryItemIdRef.current, { status: 'error', errorCode: 'orchestratorFailed' });
       trackDemoError({
+          source: source.current,
         code: 'orchestratorFailed',
         model: useModel,
         tab: 'creative',
@@ -511,6 +526,8 @@ export default function StudioClient({
   };
 
   const handleGenerateVideos = () => {
+    if (unavailable() || phase === 'videos_generating') return;
+    source.current = 'new';
     genStartedAtRef.current = Date.now();
     userRetryRef.current = 0;
     trackGenerationStart({
@@ -525,6 +542,8 @@ export default function StudioClient({
   };
   /** 重试失败场景：视为新一次尝试，计入任务级 start（保证端到端成功率分子分母配对） */
   const handleRetryFailed = () => {
+    if (unavailable() || phase === 'videos_generating') return;
+    source.current = 'retry';
     userRetryRef.current += 1;
     genStartedAtRef.current = Date.now();
     trackGenerationStart({
@@ -539,6 +558,8 @@ export default function StudioClient({
   };
 
   const handleResume = (project: StudioProject) => {
+    if (unavailable() || ((idea.trim() || scenes.length) && !window.confirm(t('keyCheck.confirmRestore')))) return;
+    source.current = 'resume';
     abortRef.current?.abort();
     // 复用作品库里同一条记录；旧数据（无记录）则补建一条
     const existing = loadLibraryItems().find((i) => i.projectRef === project.id);
@@ -622,16 +643,8 @@ export default function StudioClient({
     setPhase('error');
     setErrorMsg('aborted');
     updateLibraryItem(libraryItemIdRef.current, { status: 'error', errorCode: 'aborted' });
-    // 主动取消也算任务未完成；GA 里可按 code=aborted 单独过滤，不影响失败率分析
-    trackDemoError({
-      code: 'aborted',
-      model,
-      tab: 'creative',
-      elapsed_s: genStartedAtRef.current
-        ? Math.max(0, Math.floor((Date.now() - genStartedAtRef.current) / 1000))
-        : 0,
-      retry_count: userRetryRef.current,
-    });
+    // 用户取消不进上游失败率。
+    trackAttempt('queue_cancel', 'creative', source.current);
   };
 
   /** 阶段3：ffmpeg 拼接 */
@@ -669,6 +682,7 @@ export default function StudioClient({
       // v8.3.0：多镜成片首次成功 → 通知外层弹一次 Infistar 介绍
       onFirstSuccess?.();
       trackGenerationSuccess({
+        source: source.current,
         tab: 'creative',
         model,
         elapsed_s: genStartedAtRef.current
@@ -694,6 +708,7 @@ export default function StudioClient({
       metaRef.current.phase = 'error';
       setPhase('error');
       trackDemoError({
+          source: source.current,
         code: 'concatFailed',
         model,
         tab: 'creative',

@@ -2,7 +2,10 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { AGNES_DOMAINS, type AgnesDomainId } from './lib/api-domains';
+import { AGNES_DOMAINS, getAgnesBase, type AgnesDomainId } from './lib/api-domains';
+import { cleanKey, checkKey, type CheckState } from './lib/key-check';
+import { watchAuth } from './lib/auth-guard';
+import { trackKeyCheck } from './lib/analytics';
 import { trackApiKeyGuideClick, trackApiKeySaved, trackGetKeyClick } from './lib/analytics';
 import step1Image from './assets/api-key/01-platform-login.png';
 import step2Image from './assets/api-key/03-create-key.png';
@@ -25,8 +28,8 @@ export function useApiKey() {
 
   useEffect(() => {
     const saved = typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) || '' : '';
-    setApiKey(saved);
-    setHasKey(!!saved);
+    setApiKey(cleanKey(saved));
+    setHasKey(!!cleanKey(saved));
   }, []);
 
   const saveKey = useCallback((key: string) => {
@@ -66,9 +69,22 @@ export default function ApiKeyPanel({
   const [expanded, setExpanded] = useState(!hasKey);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  // 已有 Key 时再点保存，hasKey 不会变化，面板也不会收起，看起来像没点上
-  const [justSaved, setJustSaved] = useState(false);
-  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [status, setStatus] = useState<CheckState>('unverified');
+  const [blocked, setBlocked] = useState(false);
+  const [badFormat, setBadFormat] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  const recovering = useRef(false);
+  const invalidate = useCallback(() => {
+    pending.current?.abort();
+    pending.current = null;
+    setBlocked(true);
+    recovering.current = true;
+    setStatus('invalid');
+    setExpanded(true);
+    setAdvancedOpen(true);
+    setShowKey(false);
+    document.getElementById('api-key-panel')?.scrollIntoView?.({ block: 'nearest' });
+  }, []);
   // 还没领到 Key 时，用户真正要做的动作是「去注册」，不是「保存」。
   // 输入框一旦有内容（已复制 Key 回来），主次立刻反转回「保存」。
   const getKeyIsPrimary = !hasKey && !inputValue.trim();
@@ -77,21 +93,68 @@ export default function ApiKeyPanel({
     setInputValue(apiKey);
   }, [apiKey]);
 
-  // 首次保存时收起；再次保存走 acknowledgeSave（hasKey 不变，这个 effect 不会再跑）
+  const hydrated = useRef(false);
   useEffect(() => {
-    if (hasKey) setExpanded(false);
-  }, [hasKey]);
+    if (hasKey && !hydrated.current && status === 'unverified') setExpanded(false);
+    if (hasKey) hydrated.current = true;
+  }, [hasKey, status]);
 
-  useEffect(() => () => {
-    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+  useEffect(() => {
+    if (apiKey) return watchAuth(apiKey, getAgnesBase(domain), invalidate, blocked);
+  }, [apiKey, domain, invalidate, blocked]);
+
+  useEffect(() => () => { pending.current?.abort(); pending.current = null; }, []);
+  useEffect(() => {
+    if (status !== 'valid') return;
+    const timer = setTimeout(() => setStatus('unverified'), 15 * 60_000);
+    return () => clearTimeout(timer);
+  }, [status]);
+
+  const reset = useCallback(() => {
+    pending.current?.abort();
+    pending.current = null;
+    setStatus('unverified');
+    setBlocked(false);
+    setBadFormat(false);
+    setShowKey(false);
   }, []);
 
-  const acknowledgeSave = useCallback(() => {
-    setExpanded(false);
-    setJustSaved(true);
-    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
-    savedTimerRef.current = setTimeout(() => setJustSaved(false), 2000);
-  }, []);
+  async function verify() {
+    if (pending.current) return;
+    const key = cleanKey(inputValue);
+    if (!key) { setBadFormat(true); return; }
+    if (key !== apiKey) {
+      saveKey(key);
+      setBlocked(false);
+      if (apiKey) trackKeyCheck('replaced');
+      trackApiKeySaved({ source: 'manual' });
+    }
+    onDomainChange(domain);
+    setShowKey(false);
+    setStatus('checking');
+    const controller = new AbortController();
+    pending.current = controller;
+    const started = Date.now();
+    trackKeyCheck('start');
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    controller.signal.addEventListener('abort', () => clearTimeout(timeout), { once: true });
+    const result = await Promise.race([
+      checkKey(key, domain, controller.signal),
+      new Promise<'network'>(resolve => controller.signal.addEventListener('abort', () => resolve('network'), { once: true })),
+    ]);
+    clearTimeout(timeout);
+    if (pending.current !== controller) return;
+    pending.current = null;
+    trackKeyCheck(result === 'valid' ? 'success' : 'error', result, Date.now() - started);
+    if (result === 'invalid') { invalidate(); return; }
+    if (result === 'valid') {
+      if (recovering.current) trackKeyCheck('recovered');
+      recovering.current = false;
+      setBlocked(false);
+      setExpanded(false);
+    }
+    setStatus(blocked && key === apiKey && result !== 'valid' ? 'invalid' : result);
+  }
 
   const copyUrl = useCallback(async () => {
     try {
@@ -117,9 +180,8 @@ export default function ApiKeyPanel({
           </svg>
           <span>API Key</span>
           {hasKey ? (
-            <span className={`inline-flex items-center gap-1 text-xs font-normal text-success rounded-full transition ${justSaved ? 'bg-success/15 px-2 py-0.5' : ''}`}>
-              <span className="inline-block w-2 h-2 bg-success rounded-full" aria-hidden="true" />
-              {t('apiKey.saved')}
+            <span role="status" className={`text-xs font-normal ${status === 'valid' ? 'text-success' : 'text-ink-2'}`}>
+              {t(`keyCheck.${status}`)}
             </span>
           ) : (
             <span className="inline-flex items-center rounded-full bg-accent/10 px-2 py-0.5 text-xs font-normal text-accent">
@@ -135,15 +197,10 @@ export default function ApiKeyPanel({
         </svg>
       </button>
 
-      {justSaved && (
-        <p role="status" className="mt-2 text-xs text-success">
-          {t('apiKey.savedHint')}
-        </p>
-      )}
-
       <div
         id="apikey-panel-body"
-        className={`overflow-hidden transition-all duration-300 ${expanded ? 'mt-4 max-h-[68rem] opacity-100' : 'max-h-0 opacity-0'}`}
+        hidden={!expanded}
+        className="mt-4"
       >
         <div className="space-y-3">
           <div>
@@ -182,7 +239,17 @@ export default function ApiKeyPanel({
               id="api-key-input"
               type={showKey ? 'text' : 'password'}
               value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
+              onChange={(e) => {
+                if (pending.current) {
+                  pending.current.abort(); pending.current = null;
+                  setStatus(blocked ? 'invalid' : 'unverified');
+                }
+                setBadFormat(false);
+                setInputValue(e.target.value);
+              }}
+              aria-invalid={badFormat || (blocked && inputValue === apiKey)}
+              dir="ltr"
+              autoComplete="off"
               placeholder={t('apiKey.placeholder')}
               className="w-full bg-paper border border-rule rounded-lg ps-4 pe-10 py-2.5 text-sm text-ink placeholder-muted focus:outline-none focus:border-accent/70 focus:ring-1 focus:ring-accent/30 transition"
               aria-label={t('apiKey.label')}
@@ -205,22 +272,14 @@ export default function ApiKeyPanel({
             </button>
           </div>
 
+          {badFormat && <p role="alert" className="text-sm text-danger">{t('keyCheck.format')}</p>}
           <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={() => {
-                const key = inputValue.trim();
-                if (!key) return;
-                // 重复保存同一个 Key 不是新转化：历史数据里 api_key_saved 人均 2.92 次主要来自这里
-                if (key !== apiKey) {
-                  saveKey(key);
-                  trackApiKeySaved({ source: 'manual' });
-                }
-                acknowledgeSave();
-              }}
-              disabled={!inputValue.trim()}
-              className={`px-4 py-2 text-sm font-medium rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed ${justSaved ? 'order-1 bg-success/15 text-success' : getKeyIsPrimary ? `order-2 ${SECONDARY_CTA}` : `order-1 ${PRIMARY_CTA}`}`}
+              onClick={verify}
+              disabled={!inputValue.trim() || status === 'checking'}
+              className={`px-4 py-2 text-sm font-medium rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed ${getKeyIsPrimary ? `order-2 ${SECONDARY_CTA}` : `order-1 ${PRIMARY_CTA}`}`}
             >
-              {justSaved ? t('apiKey.saved') : t('apiKey.save')}
+              {t(status === 'checking' ? 'keyCheck.checking' : apiKey && apiKey === cleanKey(inputValue) ? 'keyCheck.recheck' : 'keyCheck.save')}
             </button>
             <a
               href={PLATFORM_URL}
@@ -233,7 +292,7 @@ export default function ApiKeyPanel({
             </a>
             {hasKey && (
               <button
-                onClick={clearKey}
+                onClick={() => { reset(); recovering.current = false; clearKey(); setExpanded(true); }}
                 className="order-3 px-2 py-2 text-xs text-muted hover:text-danger transition"
               >
                 {t('apiKey.clear')}
@@ -241,9 +300,7 @@ export default function ApiKeyPanel({
             )}
           </div>
 
-          {hasKey ? (
-            <p className="text-xs text-success">{t('apiKey.savedHint')}</p>
-          ) : (
+          {!hasKey && (
             <div className="flex items-center gap-2 rounded-lg border border-rule bg-paper px-2.5 py-1.5">
               <span className="text-xs text-muted shrink-0">{t('apiKey.getKeyNote')}</span>
               <code className="min-w-0 flex-1 truncate text-xs text-accent" title={PLATFORM_URL}>{PLATFORM_URL}</code>
@@ -311,7 +368,7 @@ export default function ApiKeyPanel({
                     <button
                       key={d.id}
                       type="button"
-                      onClick={() => onDomainChange(d.id)}
+                      onClick={() => { if (domain !== d.id) { reset(); onDomainChange(d.id); } }}
                       className={`flex-1 py-1.5 text-xs rounded-lg border transition ${
                         domain === d.id
                           ? 'bg-accent border-accent text-accent-ink shadow-sm'

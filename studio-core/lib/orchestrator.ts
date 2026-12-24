@@ -86,6 +86,7 @@ export class VideoOrchestrator {
     duration: StudioDuration = 5,
     model: StudioVideoModelId = DEFAULT_STUDIO_VIDEO_MODEL,
     base: string = getAgnesBase(DEFAULT_AGNES_DOMAIN),
+    private readonly source: import('./analytics').GenerationSource = 'new',
   ) {
     this.apiKey = apiKey;
     this.ratio = ratio;
@@ -219,6 +220,7 @@ export class VideoOrchestrator {
         duration: this.duration,
         model: this.model,
         base: this.base,
+        source: this.source,
         onAttempt: (attempt, delayMs) => {
           // 提交重试中
           this.update(index, {
@@ -271,7 +273,7 @@ export class VideoOrchestrator {
       studioLogger.info(sc, 'Downloading completed video...');
       const blob = await downloadVideoBlob(remoteUrl, this.signal, (p) => {
         if (p < 1) studioLogger.info(sc, `Downloading... ${Math.round(p * 100)}%`);
-      });
+      }, this.source);
       const blobUrl = URL.createObjectURL(blob);
       studioLogger.success(sc, `Download complete (${(blob.size / 1024 / 1024).toFixed(1)} MB, ${blob.type})`);
       this.update(index, { videoUrl: blobUrl, status: 'completed', error: undefined });
@@ -301,7 +303,9 @@ export class VideoOrchestrator {
           // v8.5：把提交时的 base 透传给轮询，避免运行中切供应商后查错站点
           const result = await checkVideoStatus(
             this.apiKey, videoId, this.model, this.base, this.submitBase,
+            this.signal, this.scenes[index].consecutiveFailures ?? 0, this.source,
           );
+          if (this.signal?.aborted) return reject(new VideoApiError('aborted', 'Cancelled'));
           this.recordPollResult(index, startedAt, result);
 
           if (result.status === 'failed') {
@@ -318,6 +322,7 @@ export class VideoOrchestrator {
             return;
           }
         } catch (e) {
+          if (this.signal?.aborted || (e instanceof VideoApiError && e.code === 'invalid_api_key')) return reject(e);
           const newFails = this.recordPollFailure(index, startedAt);
           const raw = e instanceof Error ? e.message : String(e);
           studioLogger.warn(sc, `Polling failed (${newFails}/${MAX_CONSECUTIVE_FAILURES})`, raw);
@@ -401,7 +406,7 @@ export class VideoOrchestrator {
     try {
       const blob = await downloadVideoBlob(remoteUrl, this.signal, (p) => {
         if (p < 1) studioLogger.info(sc, `Downloading... ${Math.round(p * 100)}%`);
-      });
+      }, this.source);
       const blobUrl = URL.createObjectURL(blob);
       studioLogger.success(sc, `Download complete (${(blob.size / 1024 / 1024).toFixed(1)} MB, ${blob.type})`);
       this.update(index, { videoUrl: blobUrl, status: 'completed', error: undefined });

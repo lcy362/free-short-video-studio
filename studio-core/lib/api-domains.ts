@@ -5,6 +5,7 @@
 //   - cn     → https://api.agnes-ai.cn        国内站（需国内站专属 Key）
 // 两个域名共享任务库（video_id 跨域可查），切换域名不影响断点续传。
 
+import { guardedFetch } from './auth-guard';
 export type AgnesDomainId = 'com' | 'cn_bak' | 'cn';
 
 export interface AgnesDomain {
@@ -54,10 +55,10 @@ async function fetchFirstReachable(
 ): Promise<Response> {
   const [base, ...rest] = bases;
   try {
-    return await fetch(`${base}${path}`, init);
+    return await guardedFetch(`${base}${path}`, init);
   } catch (error) {
     const primaryError = firstError ?? error;
-    if (rest.length === 0) throw primaryError;
+    if (rest.length === 0 || init.signal?.aborted) throw primaryError;
     return fetchFirstReachable(rest, path, init, primaryError);
   }
 }

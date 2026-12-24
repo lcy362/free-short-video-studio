@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   clearLibraryItems,
@@ -44,7 +44,9 @@ export default function LibraryPanel({
   const [items, setItems] = useState<LibraryItem[]>([]);
   const [confirmClear, setConfirmClear] = useState(false);
 
+  const initial = useRef<Set<string>>();
   useEffect(() => {
+    initial.current ??= new Set(loadLibraryItems().filter(item => item.status !== 'completed' && !item.rendered).map(item => item.id));
     const refresh = () => setItems(loadLibraryItems());
     refresh();
     return subscribeLibrary(refresh);
@@ -90,6 +92,13 @@ export default function LibraryPanel({
   // 新用户没有记录时不占首屏；一旦生成过任意类型作品，作品库自动出现
   if (items.length === 0) return null;
 
+  const pending = items.filter(item => initial.current?.has(item.id) && !item.rendered && item.status !== 'completed' && (
+    (item.kind === 'simple' && item.videoId && (item.status === 'running' ||
+      ['pollTimeoutRendering', 'pollTimeoutQueued', 'invalid_api_key', 'unreachable', 'offline'].includes(item.errorCode || ''))) ||
+    (item.kind === 'creative' && item.projectRef)
+  ));
+  const last = pending[0];
+
   return (
     <section className="card-surface rounded-2xl p-5 sm:p-6" aria-label={t('library.title')}>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -108,6 +117,17 @@ export default function LibraryPanel({
           {confirmClear ? `${t('library.clear')}?` : t('library.clear')}
         </button>
       </div>
+      {last && (
+        <div className="mb-3 flex flex-wrap items-center gap-3 text-sm text-ink-2">
+          <span>{t('keyCheck.waiting', { count: pending.length })}</span>
+          {last.kind === 'creative' ? (
+            <button type="button" className="underline" onClick={() => handleResume(last)}>{t('keyCheck.restore')}</button>
+          ) : (
+            <a className="underline" target="_blank" rel="noopener noreferrer" href={`?tab=simple&video_id=${encodeURIComponent(last.videoId!)}`}
+              onClick={() => trackRetentionEvent('library_check_result', { place: 'library', kind: 'simple' })}>{t('keyCheck.restore')}</a>
+          )}
+        </div>
+      )}
       <p className="text-xs text-muted leading-relaxed mb-3">{t('library.subtitle')}</p>
 
       <ul className="space-y-2 max-h-80 overflow-y-auto pe-1">
@@ -130,7 +150,7 @@ export default function LibraryPanel({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
               {item.status === 'completed' && item.mediaUrl && (
                 <a
                   href={item.mediaUrl}
@@ -144,7 +164,7 @@ export default function LibraryPanel({
               )}
               {item.videoId && (
                 <a
-                  href={`?tab=simple&video_id=${encodeURIComponent(item.videoId)}`}
+                  target="_blank" rel="noopener noreferrer" href={`?tab=simple&video_id=${encodeURIComponent(item.videoId)}`}
                   onClick={() => trackRetentionEvent('library_check_result', { place: 'library', kind: item.kind })}
                   className="text-xs px-2.5 py-1 bg-paper-3 text-ink-2 rounded hover:bg-paper-2 transition"
                 >

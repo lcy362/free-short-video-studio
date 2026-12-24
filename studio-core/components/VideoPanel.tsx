@@ -26,6 +26,10 @@ import {
   type VideoRatio,
 } from '../lib/demo-types';
 import { fetchWithFailback } from '../lib/api-client';
+import { queueDelay, retryAfterMs } from '../lib/queue-delay';
+import { rejectBlocked } from '../lib/auth-guard';
+import { getAgnesBase, loadAgnesDomain } from '../lib/api-domains';
+import { trackAttempt, trackRequestError, type GenerationSource } from '../lib/analytics';
 import {
   infistarBase, laneModel, loadKindProviders, subscribeLane, usesInfistar,
 } from '../lib/lanes';
@@ -111,7 +115,7 @@ function extractVideoUrl(data: any): string | null {
 /** 提交一次的结果：成功拿到 id / 免费队列饱和（可重试）/ 终止性失败 */
 type SubmitOutcome =
   | { kind: 'submitted'; data: any }
-  | { kind: 'queue_full'; detail: string }
+  | { kind: 'queue_full'; detail: string; minimum: number }
   | { kind: 'failed'; code: string; detail: string };
 
 /**
@@ -126,7 +130,7 @@ function classifySubmitResponse(resp: Response, data: any): SubmitOutcome {
     const failure = classifySubmitStatus(resp.status, data);
     // 429 与 503 一样走快速重试；终态仍记 queue_full，避免限流被算成参数错误。
     if (failure.code === 'queue_full' || failure.code === 'rate_limited') {
-      return { kind: 'queue_full', detail: failure.detail };
+      return { kind: 'queue_full', detail: failure.detail, minimum: retryAfterMs(resp) };
     }
     return { kind: 'failed', code: failure.code, detail: failure.detail };
   }
@@ -142,10 +146,11 @@ async function requestSubmitOnce(
   apiKey: string,
   locale: string,
   paid: boolean,
+  signal: AbortSignal, retries: number, source: GenerationSource,
 ): Promise<SubmitOutcome> {
   try {
     const init: RequestInit = {
-      method: 'POST',
+      method: 'POST', signal,
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${apiKey}`,
@@ -157,19 +162,36 @@ async function requestSubmitOnce(
     const resp = await (paid
       ? fetch(`${infistarBase()}/v1/videos`, init)
       : fetchWithFailback('/v1/videos', init, locale));
+    if (!signal.aborted && !resp.ok) trackRequestError('simple', 'submit', resp.status, retries, source);
     let data: unknown;
     try {
       data = await resp.json();
     } catch {
+      if (!resp.ok) return classifySubmitResponse(resp, {});
       return { kind: 'failed', code: 'bad_response', detail: '' };
     }
     return classifySubmitResponse(resp, data);
-  } catch {
+  } catch (error) {
+    if (!signal.aborted) trackRequestError('simple', 'submit', error, retries, source);
     return { kind: 'failed', code: classifyTransportFailure(browserOnline()), detail: '' };
   }
 }
 
-export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKey: string; onFirstSuccess?: () => void }>) {
+export default function TextToVideo({ apiKey, domain, onFirstSuccess, onImage }: Readonly<{ apiKey: string; domain?: string; onFirstSuccess?: () => void; onImage?: () => void }>) {
+  const studio = useTranslations('studio');
+  const [delaySeconds, setDelaySeconds] = useState(0);
+  const submission = useRef(0);
+  const locked = useRef(false);
+  const minimumUntil = useRef(0);
+  const previous = useRef('');
+  const source = useRef<GenerationSource>('new');
+  const request = useRef(new AbortController());
+  const pollRetries = useRef(0);
+  useEffect(() => {
+    if (!delaySeconds) return;
+    const timer = setTimeout(() => setDelaySeconds(s => Math.max(0, s - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [delaySeconds]);
   const t = useTranslations('demo');
   const locale = useLocale();
   const [model, setModel] = useState<VideoModelId>(DEFAULT_VIDEO_MODEL);
@@ -259,7 +281,7 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
   // 页面卸载时单镜流程仍在跑 → abandon，解释「有 start 无终态」
   useGenerationAbandon({
     active: status === 'submitting' || status === 'generating',
-    tab: 'simple',
+    tab: 'simple', source: source.current,
     model,
     startedAt: startTimeRef.current,
     hasVideoId: !!videoId,
@@ -344,11 +366,20 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
   }, []);
 
   useEffect(() => {
+    setStatus(state => state === 'generating' || state === 'submitting' ? 'idle' : state);
+    setDelaySeconds(0);
+    setFastRun(null);
+    setChainPending(false);
+    setBusyStreak(0);
     return () => {
+      submission.current++;
+      request.current.abort();
+      abortRef.current = true;
+      locked.current = false;
       stopPolling();
       clearSleep();
     };
-  }, [clearSleep, stopPolling]);
+  }, [apiKey, lane, domain, clearSleep, stopPolling]);
 
   /** 清空队列/快速重试的展示状态 */
   const resetRetryUi = useCallback(() => {
@@ -363,6 +394,8 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
   // 结束态统一出口：写错误面板 + 上报（W7），错误码不再只存在于内存
   const finishWithError = useCallback(
     (code: string, msg: string) => {
+      locked.current = false;
+      setDelaySeconds(0);
       setStatus('error');
       setErrorCode(code);
       setErrorMsg(msg);
@@ -370,7 +403,7 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
       resetRetryUi();
       updateLibraryItem(libraryItemIdRef.current, { status: 'error', errorCode: code });
       trackDemoError({
-        code,
+        code, source: source.current,
         model: effectiveModel,
         tab: 'simple',
         elapsed_s: startTimeRef.current
@@ -384,11 +417,13 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
 
   // 成功出片的统一出口：写作品库 + 上报成功率分子（分母是 demo_video_start）
   const reportSuccess = useCallback((videoUrl: string) => {
+    previous.current = '';
+    locked.current = false;
     // v8.3.0：首次成功出片 → 通知外层弹一次 Infistar 介绍（外层会再做准入判断）
     onFirstSuccess?.();
     updateLibraryItem(libraryItemIdRef.current, { status: 'completed', mediaUrl: videoUrl });
     trackGenerationSuccess({
-      tab: 'simple',
+      tab: 'simple', source: source.current,
       model: effectiveModel,
       elapsed_s: startTimeRef.current
         ? Math.max(0, Math.floor((Date.now() - startTimeRef.current) / 1000))
@@ -401,7 +436,8 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
   const queryStatus = useCallback(
     async (id: string) => {
       const paid = lane === 'infistar';
-      const init = { headers: { Authorization: `Bearer ${apiKey}` } };
+      const { signal } = request.current;
+      const init = { signal, headers: { Authorization: `Bearer ${apiKey}` } };
       // v8.6：付费档只有 REST 端点（GET /v1/videos/{id}），且必须直连 Infistar；
       // 免费档继续走 Agnes 老网关（2.5 系列需带 model_name）。
       const path = paid
@@ -410,6 +446,7 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
       const resp = await (paid
         ? fetch(path, init)
         : fetchWithFailback(path, init, locale));
+      if (!signal.aborted && !resp.ok) trackRequestError('simple', 'poll', resp.status, pollRetries.current++, source.current);
       if (!resp.ok) return { ok: false as const, httpStatus: resp.status, data: null };
       const data = await resp.json();
       return { ok: true as const, httpStatus: resp.status, data };
@@ -423,11 +460,16 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
    */
   const finishTimedOutPoll = useCallback(
     async (id: string) => {
+      const token = submission.current;
       let data: any = null;
       try {
         const r = await queryStatus(id);
+        if (token !== submission.current) return;
+        if (r.httpStatus === 401) return finishWithError('invalid_api_key', demoErrorText(t, 'invalid_api_key', ''));
         if (r.ok) data = r.data;
-      } catch {
+      } catch (error) {
+        if (token !== submission.current) return;
+        trackRequestError('simple', 'poll', error, pollRetries.current++, source.current);
         // 终查网络失败：退化为按最后一次已知状态分类
       }
 
@@ -511,6 +553,7 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
 
   const pollStatus = useCallback(
     async (id: string) => {
+      const token = submission.current;
       const scheduleNextPoll = () => {
         pollTimerRef.current = setTimeout(() => pollStatus(id), POLL_INTERVAL);
       };
@@ -524,19 +567,26 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
 
       try {
         const { ok, httpStatus, data } = await queryStatus(id);
+        if (token !== submission.current) return;
 
         if (!ok) {
+          if (httpStatus === 401) {
+            finishWithError('invalid_api_key', demoErrorText(t, 'invalid_api_key', ''));
+            return;
+          }
           setLastPollStatus(`HTTP ${httpStatus} (retrying...)`);
           scheduleNextPoll();
           return;
         }
         if (applyPollData(data)) scheduleNextPoll();
-      } catch {
+      } catch (error) {
+        if (token !== submission.current) return;
+        trackRequestError('simple', 'poll', error, pollRetries.current++, source.current);
         setLastPollStatus('network error (retrying...)');
         scheduleNextPoll();
       }
     },
-    [applyPollData, finishTimedOutPoll, queryStatus],
+    [applyPollData, finishTimedOutPoll, queryStatus, finishWithError, t],
   );
 
   /** 提交成功后进入生成态：起计时器 + 开始轮询 */
@@ -580,11 +630,13 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
   const submitLoop = useCallback(
     async (payload: Record<string, unknown>): Promise<void> => {
       const run = runRef.current;
+      const token = submission.current;
       attemptsRef.current += 1;
-      const outcome = await requestSubmitOnce(payload, apiKey, locale, lane === 'infistar');
-      if (abortRef.current) return;
+      const outcome = await requestSubmitOnce(payload, apiKey, locale, lane === 'infistar', request.current.signal, attemptsRef.current - 1, source.current);
+      if (abortRef.current || token !== submission.current) return;
 
       if (outcome.kind === 'submitted') {
+        trackAttempt('demo_video_submitted', 'simple', source.current, attemptsRef.current - 1);
         resetRetryUi();
         const id = String(outcome.data.video_id || outcome.data.task_id || outcome.data.id);
         beginPolling(id);
@@ -597,7 +649,9 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
       }
 
       // ── 上游免费队列饱和 / 限流：累计忙信号，决定下一跳节奏 ──
-      const decision = noteBusyAndDecide(run, fastSettingsRef.current);
+      const settings = fastSettingsRef.current;
+      const waited = run.busyWaitedMs;
+      const decision = noteBusyAndDecide(run, settings);
       setBusyStreak(run.busyStreak);
 
       if (decision.mode === 'exhausted') {
@@ -629,10 +683,16 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
       }
 
       // 长任务预算：只累计「排队等待」时长；渲染 / 分镜 / 配音 / 拼接不计入
+      const delay = queueDelay(decision.intervalMs, attemptsRef.current, outcome.minimum, waited,
+        (settings.longTask ? clampLongTaskMinutes(settings.longTaskMinutes) : 30) * 60_000);
+      if (delay === null) return finishSubmitError('queue_full', outcome.detail);
+      run.busyWaitedMs = waited + delay;
       setBusyWaitedMs(run.busyWaitedMs);
-
-      await wait(decision.intervalMs);
-      if (abortRef.current) return;
+      minimumUntil.current = Date.now() + outcome.minimum;
+      setDelaySeconds(Math.ceil(delay / 1000));
+      await wait(delay);
+      if (abortRef.current || token !== submission.current) return;
+      setDelaySeconds(0);
       return submitLoop(payload);
     },
     [apiKey, beginPolling, finishSubmitError, finishWithError, lane, locale, resetRetryUi, t, wait],
@@ -680,35 +740,46 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
 
   /** 生成前校验素材（对齐接口语义：reference 至少 1 图或 1 音频；keyframe 至少首帧） */
   const validateMaterials = (): boolean => {
+    const showError = (code: string, msg: string) => { setStatus('error'); setErrorCode(code); setErrorMsg(msg); setVideoId(''); };
     const rawAudios = audioSlots.map((slot) => slot.url.trim()).filter(Boolean);
     if (rawAudios.some((u) => !isHttpUrl(u))) {
-      finishWithError('invalid_audio_url', t('video.audioUrlInvalid'));
+      showError('invalid_audio_url', t('video.audioUrlInvalid'));
       return false;
     }
     if (mode === 'image' && !refImages.length && !rawAudios.length) {
-      finishWithError('missing_ref_image', t('video.refImageRequired'));
+      showError('missing_ref_image', t('video.refImageRequired'));
       return false;
     }
     if (mode === 'keyframe' && !frames.length) {
-      finishWithError('missing_first_frame', t('video.keyframeRequired'));
+      showError('missing_first_frame', t('video.keyframeRequired'));
       return false;
     }
     return true;
   };
 
   const handleGenerate = async () => {
-    if (!prompt.trim() || !apiKey) return;
+    if (!prompt.trim() || !apiKey || locked.current || status === 'generating') return;
 
-    startTimeRef.current = 0;
+    if (lane === 'agnes' && rejectBlocked(apiKey, getAgnesBase(loadAgnesDomain()))) return;
+    startTimeRef.current = Date.now();
     abortRef.current = false;
 
     if (!validateMaterials()) return;
+    const payload = buildSubmitPayload();
+    const signature = JSON.stringify(payload);
+    source.current = previous.current === signature ? 'retry' : 'new';
+    previous.current = signature;
+    request.current = new AbortController();
+    pollRetries.current = 0;
+    locked.current = true;
+    submission.current++;
 
     resetRunState();
 
     // 成功率分母：每次用户点击「生成」计入 1 次（只报枚举与布尔，不报 prompt 内容）
     trackGenerationStart({
       tab: 'simple',
+      source: source.current,
       model: effectiveModel,
       mode,
       duration_s: Number(duration),
@@ -729,10 +800,14 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
       duration_s: Number(duration),
     }).id;
 
-    await submitLoop(buildSubmitPayload());
+    await submitLoop(payload);
   };
 
   const handleReset = () => {
+    submission.current++;
+    locked.current = false;
+    setDelaySeconds(0);
+    request.current.abort();
     // 中止仍在进行的队列自动重试（W3）
     abortRef.current = true;
     clearSleep();
@@ -759,6 +834,7 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
 
   /** 一次性开启快速重试（未开自动时的手动入口，跳过剩余等待立即连打） */
   const handleStartFastRetry = () => {
+    if (Date.now() < minimumUntil.current) return;
     const run = runRef.current;
     run.fastStartedAt = Date.now();
     run.fastAttempts = 0;
@@ -790,12 +866,14 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
   // W6：从 ?video_id=xxx 恢复轮询 —— 错误面板「稍后查看结果」链接指向此处，纯前端，无需后端
   useEffect(() => {
     if (resumeCheckedRef.current) return;
-    resumeCheckedRef.current = true;
     if (typeof window === 'undefined' || !apiKey) return;
+    resumeCheckedRef.current = true;
 
     const id = new URLSearchParams(window.location.search).get('video_id');
-    if (!id) return;
-
+    if (!id || (lane === 'agnes' && rejectBlocked(apiKey, getAgnesBase(loadAgnesDomain())))) return;
+    source.current = 'resume';
+    request.current = new AbortController();
+    locked.current = true;
     setVideoId(id);
     // 复用作品库里已有的记录（避免每次刷新恢复都新增一条）
     const existing = loadLibraryItems().find((i) => i.videoId === id);
@@ -825,7 +903,7 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
       source: 'resume',
     });
     pollStatus(id);
-  }, [apiKey, duration, mode, effectiveModel, pollStatus, ratio]);
+  }, [apiKey, lane, duration, mode, effectiveModel, pollStatus, ratio]);
 
   const handleCopyVideoId = async () => {
     if (!videoId) return;
@@ -1045,7 +1123,21 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
 
       <div ref={stageRef} className="space-y-5 scroll-mt-24">
       {/* 等待期：说明必须保持标签页打开、前端 JS 依赖与自托管入口 */}
-      {(status === 'submitting' || status === 'generating') && <WaitingNotice />}
+      {status === 'generating' && <WaitingNotice />}
+      {status === 'submitting' && delaySeconds > 0 && (
+        <div className="flex flex-wrap items-center gap-3 text-sm text-ink-2">
+          <span>{studio('keyCheck.queue', { seconds: delaySeconds })}</span>
+          <button type="button" className="underline" onClick={() => {
+            updateLibraryItem(libraryItemIdRef.current, { status: 'error', errorCode: 'aborted' });
+            trackAttempt('queue_cancel', 'simple', source.current);
+            handleReset();
+          }}>{studio('cancel')}</button>
+          {onImage && <button type="button" className="underline" onClick={() => {
+            trackAttempt('queue_to_image_click', 'simple', source.current);
+            onImage();
+          }}>{studio('keyCheck.image')}</button>}
+        </div>
+      )}
 
       {/* 快速重试 + 长任务：前者决定「多久打一次」，后者决定「总共等多久」 */}
       <FastRetryControl
@@ -1167,7 +1259,7 @@ export default function TextToVideo({ apiKey, onFirstSuccess }: Readonly<{ apiKe
                     </button>
                   </div>
                   <a
-                    href={`?video_id=${encodeURIComponent(videoId)}`}
+                    target="_blank" rel="noopener noreferrer" href={`?tab=simple&video_id=${encodeURIComponent(videoId)}`}
                     className="inline-block text-xs text-accent hover:text-ink transition-colors underline underline-offset-2"
                   >
                     {t('errors.checkLater')}

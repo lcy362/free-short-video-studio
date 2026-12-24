@@ -5,7 +5,8 @@ import { buildSystemPrompt, buildUserPrompt, parseScenesJson } from './prompt-te
 import { AGNES_DEFAULT_MODELS, infistarBase, laneModel, usesInfistar } from './lanes';
 import type { SceneSplitRequest, SceneSplitItem } from '../types';
 
-const AGNES_CHAT_API_URL = 'https://apihub.agnes-ai.com/v1/chat/completions';
+import { getAgnesBase, loadAgnesDomain } from './api-domains';
+import { guardedFetch } from './auth-guard';
 // 文本模型：agnes-2.5-flash（对齐源项目 agnes-video-generator，2026-07 正式上线，无 beta 标记）
 const AGNES_CHAT_MODEL = AGNES_DEFAULT_MODELS.text;
 
@@ -17,7 +18,7 @@ function resolveChatTarget(): { url: string; model: string } {
       model: laneModel('text'),
     };
   }
-  return { url: AGNES_CHAT_API_URL, model: AGNES_CHAT_MODEL };
+  return { url: `${getAgnesBase(loadAgnesDomain())}/v1/chat/completions`, model: AGNES_CHAT_MODEL };
 }
 
 /**
@@ -29,7 +30,7 @@ export async function splitScenes(
   request: SceneSplitRequest,
 ): Promise<SceneSplitItem[]> {
   const target = resolveChatTarget();
-  const resp = await fetch(target.url, {
+  const resp = await guardedFetch(target.url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

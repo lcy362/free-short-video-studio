@@ -1,17 +1,18 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import ApiKeyPanel, { useApiKey } from './ApiKeyPanel';
+import { useLocale, useTranslations } from 'next-intl';
+import { useApiKey } from './ApiKeyPanel';
 import SettingsPanel from './SettingsPanel';
 import InfistarIntroModal from './InfistarIntroModal';
 import {
   isInfistarReady,
   laneApiKey,
   loadKindProviders,
-  loadLane,
+
   subscribeLane,
   type KindProviders,
-  type LaneId,
+
 } from './lib/lanes';
 import {
   loadAgnesDomain,
@@ -57,7 +58,18 @@ export default function StudioWorkspace({
   const [domain, setDomain] = useState<AgnesDomainId>(DEFAULT_AGNES_DOMAIN);
   // v8.4：模型档位（免费档 Agnes / 付费档 Infistar）。两档各存各的 Key，
   // 任何时刻只有当前档位的 Key 会被传给下面三个面板。
-  const [lane, setLane] = useState<LaneId>('agnes');
+  const locale = useLocale();
+  const t = useTranslations('studio');
+  const [welcome, setWelcome] = useState(false);
+  const [fromQueue, setFromQueue] = useState(false);
+  useEffect(() => {
+    if (locale !== 'en' || !/\/demo\/?$/.test(location.pathname)) return;
+    try {
+      if (localStorage.getItem('agnes_api_key') || localStorage.getItem('agnes:demo_welcome')) return;
+      localStorage.setItem('agnes:demo_welcome', '1');
+      setWelcome(true);
+    } catch { /* storage unavailable */ }
+  }, [locale]);
   // v8.3.0：任意类型首次成功出片 → 弹一次 Infistar 介绍（组件内部再做准入判断）
   const [introOpen, setIntroOpen] = useState(false);
   const [kinds, setKinds] = useState<KindProviders>({
@@ -65,13 +77,13 @@ export default function StudioWorkspace({
   });
   useEffect(() => {
     const sync = () => {
-      setLane(loadLane());
+
       setKinds(loadKindProviders());
     };
     sync();
     return subscribeLane(sync);
   }, []);
-  const apiKey = laneApiKey(agnesKey, lane);
+  const textKey = laneApiKey(agnesKey, kinds.text);
   // v8.6：视频这类可能单独切到 Infistar（v8.5 per-kind providers），
   // 面板必须拿到与该类供应商匹配的 Key，否则会拿 Agnes Key 打 Infistar 网关。
   const videoApiKey = kinds.video === 'infistar' ? laneApiKey(agnesKey, 'infistar') : agnesKey;
@@ -112,6 +124,12 @@ export default function StudioWorkspace({
       <StudioTabs active={tab} onChange={handleTabChange} />
 
       {/* 作品库：独立于三个 tab 的统一任务记录（有记录时才出现） */}
+      {welcome && !agnesHasKey && tab === 'simple' && (
+        <aside className="flex items-start gap-3 text-sm leading-relaxed text-ink-2">
+          <p className="max-w-[68ch]">{t('keyCheck.welcome')}</p>
+          <button type="button" className="ms-auto underline underline-offset-2" onClick={() => setWelcome(false)}>{t('keyCheck.dismiss')}</button>
+        </aside>
+      )}
       <LibraryPanel onResumeProject={() => handleTabChange('creative')} />
 
       {/* 统一设置面板：默认只露「免费 Key」，Infistar 收在高级里（v8.6） */}
@@ -131,7 +149,7 @@ export default function StudioWorkspace({
         aria-labelledby="studio-tab-image"
         hidden={tab !== 'image'}
       >
-        <ImagePanel apiKey={apiKey} onFirstSuccess={() => setIntroOpen(true)} />
+        <ImagePanel domain={domain} provider={kinds.image} fromQueue={fromQueue} onQueueSuccess={() => setFromQueue(false)} apiKey={kinds.image === 'infistar' ? laneApiKey(agnesKey, 'infistar') : agnesKey} onFirstSuccess={() => setIntroOpen(true)} />
       </div>
 
       <div
@@ -141,15 +159,17 @@ export default function StudioWorkspace({
         aria-labelledby="studio-tab-simple"
         hidden={tab !== 'simple'}
       >
-        <VideoPanel apiKey={videoApiKey} onFirstSuccess={() => setIntroOpen(true)} />
+        <VideoPanel domain={domain} apiKey={videoApiKey} onImage={kinds.image === 'agnes' && kinds.video === 'agnes' ? () => { setFromQueue(true); handleTabChange('image'); } : undefined} onFirstSuccess={() => setIntroOpen(true)} />
       </div>
 
       {/* 创意视频：复用原 StudioClient（embedded = 隐藏它自带的 Key 面板与未填 Key 提示） */}
       <div role="tabpanel" id="studio-panel-creative" aria-labelledby="studio-tab-creative" hidden={tab !== 'creative'}>
         <StudioClient
           embedded
-          apiKey={apiKey}
-          hasKey={hasKey}
+          apiKey={videoApiKey}
+          textKey={textKey}
+          videoProvider={kinds.video}
+          hasKey={hasKey && !!textKey}
           domain={domain}
           onDomainChange={handleDomainChange}
           onFirstSuccess={() => setIntroOpen(true)}
