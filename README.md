@@ -67,7 +67,7 @@ npm run build      # static export to out/ (Cloudflare Pages)
 - User-provided API keys stay in the browser's `localStorage`; nothing is uploaded to any server.
 
 ## 📁 Project Structure
-
+.
 ```
 free-short-video-studio/
 ├── app/                    # Page shell (Hero/Footer/locale switcher)
