@@ -35,7 +35,7 @@ describe('chat-api splitScenes', () => {
     const [url, init] = spy.mock.calls[0];
     expect(String(url)).toContain('/v1/chat/completions');
     const body = JSON.parse((init as RequestInit).body as string);
-    expect(body.model).toBe('agnes-2.5-flash');
+    expect(body.model).toBe('agnes-3.0-flash');
     expect(body.messages).toHaveLength(2);
     expect(body.messages[0].role).toBe('system');
     expect(body.messages[1].content).toContain('a cat story');

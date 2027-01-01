@@ -7,7 +7,7 @@ import type { SceneSplitRequest, SceneSplitItem } from '../types';
 
 import { getAgnesBase, loadAgnesDomain } from './api-domains';
 import { guardedFetch } from './auth-guard';
-// 文本模型：agnes-2.5-flash（对齐源项目 agnes-video-generator，2026-07 正式上线，无 beta 标记）
+// 文本模型：agnes-3.0-flash（对齐源项目 agnes-video-generator 默认文本模型；agnes-3.1-flash 灰度中，暂不作默认）
 const AGNES_CHAT_MODEL = AGNES_DEFAULT_MODELS.text;
 
 /** 按当前档位解析 chat 端点与模型（v8.4：付费档打 Infistar，模型由设置决定） */

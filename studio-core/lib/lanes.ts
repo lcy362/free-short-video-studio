@@ -201,9 +201,11 @@ export function saveInfistarModels(models: Partial<Record<'text' | 'image' | 'vi
   notifyLaneChange();
 }
 
-/** Agnes 免费档各类型的默认模型（唯一出处：设置面板展示与各面板取用共用）。 */
+/** Agnes 免费档各类型的默认模型（唯一出处：设置面板展示与各面板取用共用）。
+ *  文本默认对齐工具本体 core/config.py::DEFAULT_TEXT_MODEL = agnes-3.0-flash
+ *  （agnes-2.5-flash 已于 2026-11-30 下线；agnes-3.1-flash 灰度中，默认仍用 3.0）。 */
 export const AGNES_DEFAULT_MODELS: Record<ModelKind, string> = {
-  text: 'agnes-2.5-flash',
+  text: 'agnes-3.0-flash',
   image: 'agnes-image-2.5-flash',
   video: 'agnes-video-2.5-flash',
 };
